@@ -2,7 +2,7 @@ rules_version = '2';
 
 // ============================================================
 // 台灣鯛預訂（27171.tw）Firestore 安全規則
-// 重要：把下面 YOUR_EMAIL@example.com 換成老闆自己的 Email，
+// 重要：把下面 rfbox23@gmail.com 換成老闆自己的 Email，
 // 要和 firebase-config.js 的 OWNER_EMAIL 一樣。
 // ============================================================
 service cloud.firestore {
@@ -10,7 +10,7 @@ service cloud.firestore {
 
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == 'YOUR_EMAIL@example.com';
+        && request.auth.token.email == 'rfbox23@gmail.com';
     }
 
     // 訂單：客人可新增（欄位與金額基本檢查）、可依電話查詢自己的訂單；
