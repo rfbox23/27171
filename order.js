@@ -156,7 +156,10 @@ function showTicket(o, mine) {
     row("取貨地點", "新屋區興華路一段117巷67號") +
     '<div class="row grand"><dt>合計</dt><dd>' + money(o.amount) + "</dd></div></dl>" +
     '<div class="cum" style="font-size:19px;text-align:center;padding:10px">您目前預訂總數：約 <b>' + jin1(totalJin) + " 台斤</b>，合計 <b>" +
-        money(totalAmt) + "</b>" + (mine.length > 1 ? "（共 " + mine.length + " 筆，含加購）" : "") + "</div>" +
+        money(totalAmt) + "</b>（共 " + mine.length + " 筆）</div>" +
+    '<div style="margin-top:10px"><b>您所有預訂的單子：</b>' +
+    mine.map((x, i) => '<div style="border-top:1px dashed #ccc;padding:8px 2px">第 ' + (i + 1) + ' 筆：' + x.size + '・' + x.slaughter + '，約 ' + jin1(x.jin) + ' 台斤，' + money(x.amount) + '<br>取貨：' + x.pickup + '</div>').join("") +
+    "</div>" +
     '<div style="text-align:center;padding:6px;font-weight:bold">請截圖保存，取貨時給老闆看</div>';
   $("orderCard").classList.add("show"); $("orderCard").scrollIntoView({ behavior: "smooth" });
 }
