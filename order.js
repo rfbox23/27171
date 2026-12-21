@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getFirestore, collection, addDoc, doc, getDoc, getDocs,
-  query, where, serverTimestamp
+  query, where, serverTimestamp, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
@@ -178,10 +178,17 @@ async function queryOrders() {
       row("規格／代宰", o.size + "・" + o.slaughter) +
       row("數量", "約 " + jin1(o.jin) + " 台斤") +
       row("取貨", o.pickup) +
-      row("金額", money(o.amount)) + "</dl></div>").join("") +
+      row("金額", money(o.amount)) + "</dl>" +
+      '<button type="button" class="btn" data-del="' + o.id + '" style="background:#c0392b;color:#fff;margin-top:8px">刪除這筆訂單</button></div>').join("") +
       '<p><b>這次總共購買：約 ' + jin1(totalJin) + " 台斤，合計 " + money(totalAmt) +
       "（共 " + mine.length + ' 筆）</b></p>' +
       '<button type="button" class="btn btn-main" id="addonBtn">加購（再填一次）</button>';
+    box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm("確定要刪除這筆訂單嗎？刪除後無法恢復，要改數量請重新預訂。")) return;
+      b.disabled = true; b.textContent = "刪除中…";
+      try { await deleteDoc(doc(db, "orders", b.dataset.del)); queryOrders(); }
+      catch (e) { alert("刪除失敗，請稍後再試。"); b.disabled = false; b.textContent = "刪除這筆訂單"; }
+    }));
     $("addonBtn").addEventListener("click", () => {
       $("phoneInput").value = phone;
       $("addonBanner").className = "addon-banner show";
