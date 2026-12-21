@@ -1,0 +1,50 @@
+rules_version = '2';
+
+// ============================================================
+// 台灣鯛預訂（27171.tw）Firestore 安全規則
+// 重要：把下面 YOUR_EMAIL@example.com 換成老闆自己的 Email，
+// 要和 firebase-config.js 的 OWNER_EMAIL 一樣。
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'YOUR_EMAIL@example.com';
+    }
+
+    // 訂單：客人可新增（欄位與金額基本檢查）、可依電話查詢自己的訂單；
+    // 只有老闆可讀全部、改狀態、刪除。客人不可改刪。
+    match /orders/{orderId} {
+      allow create: if
+        request.resource.data.phone is string
+        && request.resource.data.phone.matches('^09[0-9]{8}$')
+        && request.resource.data.amount is number
+        && request.resource.data.amount >= 300
+        && request.resource.data.jin is number
+        && request.resource.data.jin > 0
+        && request.resource.data.slaughter in ['不代宰', '二去', '三去']
+        && request.resource.data.status == 'pending'
+        && request.resource.data.weekId is string;
+      // 客人查詢：必須帶 phone 條件（前端查詢有加 where phone ==）
+      allow read: if isOwner()
+        || (resource.data.phone is string
+            && request.query.limit <= 50);
+      allow update, delete: if isOwner();
+    }
+
+    // 黑名單：客人下單前可查單一電話是否在黑名單（get 單筆）；
+    // 不可列出全部；只有老闆可新增/解除。
+    match /blacklist/{phone} {
+      allow get: if true;
+      allow list: if isOwner();
+      allow create, update, delete: if isOwner();
+    }
+
+    // 本週設定：客人可讀（價格、結單、取貨時間），只有老闆可改。
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+  }
+}

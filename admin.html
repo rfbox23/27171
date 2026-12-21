@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老闆後台｜台灣鯛預訂 27171.tw</title>
+<style>
+  body{font-family:"Noto Sans TC",system-ui,sans-serif;margin:0;background:#eef6f4;color:#12312e}
+  .wrap{max-width:900px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid #d3e2de;border-radius:16px;padding:18px;margin:14px 0}
+  h1{font-size:1.5rem} h2{font-size:1.15rem;margin:.2em 0 .6em}
+  .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat{background:#dcefeb;border-radius:14px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:2rem;color:#c62f1d}
+  .stat span{font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  th,td{border-bottom:1px solid #d3e2de;padding:8px 6px;text-align:left}
+  input,select{font:inherit;padding:10px;border:2px solid #d3e2de;border-radius:10px;width:100%;box-sizing:border-box;margin:4px 0 10px}
+  button{font:inherit;font-weight:900;border:0;border-radius:10px;padding:10px 16px;background:#0b5f56;color:#fff;cursor:pointer}
+  button.red{background:#c62f1d} button.ghost{background:#fff;color:#0b5f56;border:2px solid #0b5f56}
+  button.small{padding:6px 10px;font-size:.9rem}
+  .hidden{display:none} .warn{color:#c62f1d;font-weight:700}
+  .row-btns button{margin:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>老闆後台｜台灣鯛預訂（27171.tw 愛吃魚吃魚）</h1>
+
+  <section class="card" id="loginCard">
+    <h2>老闆登入</h2>
+    <label>Email<input id="email" type="email" autocomplete="username"></label>
+    <label>密碼<input id="password" type="password" autocomplete="current-password"></label>
+    <button id="loginBtn">登入</button>
+    <p class="warn" id="loginErr"></p>
+  </section>
+
+  <div id="adminArea" class="hidden">
+    <p><span id="who"></span> <button class="ghost small" id="logoutBtn">登出</button>
+       <button class="ghost small" id="refreshBtn">重新整理</button></p>
+
+    <section class="card">
+      <h2>本週訂單量（<span id="weekLabel"></span>）</h2>
+      <div class="big">
+        <div class="stat"><b id="stCount">0</b><span>訂單筆數</span></div>
+        <div class="stat"><b id="stJin">0</b><span>總斤數（台斤）</span></div>
+        <div class="stat"><b id="stAmount">$0</b><span>總金額</span></div>
+        <div class="stat"><b id="stCustomers">0</b><span>顧客人數</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>代宰數量（以未宰殺前重量計）</h2>
+      <div class="big">
+        <div class="stat"><b id="slTotalJin">0</b><span>代宰總斤數</span></div>
+        <div class="stat"><b id="sl2Jin">0</b><span>二去斤數</span></div>
+        <div class="stat"><b id="sl3Jin">0</b><span>三去斤數</span></div>
+        <div class="stat"><b id="slNoneJin">0</b><span>不代宰斤數</span></div>
+      </div>
+      <table>
+        <tr><th>代宰方式</th><th>筆數</th><th>斤數</th></tr>
+        <tr><td>二去（去鰓去肚）</td><td id="sl2Count">0</td><td id="sl2Jin2">0</td></tr>
+        <tr><td>三去（去鱗去鰓去肚）</td><td id="sl3Count">0</td><td id="sl3Jin2">0</td></tr>
+        <tr><td>不代宰</td><td id="slNoneCount">0</td><td id="slNoneJin2">0</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>依取貨時間統計（備貨表）</h2>
+      <table><thead><tr><th>取貨時間</th><th>筆數</th><th>總斤數</th><th>代宰斤數</th><th>金額</th></tr></thead>
+      <tbody id="pickupTable"></tbody></table>
+      <p><button class="ghost" id="copyStatsBtn">複製備貨統計</button> <span id="copyHint"></span></p>
+    </section>
+
+    <section class="card">
+      <h2>每位顧客購買量</h2>
+      <table><thead><tr><th>電話</th><th>稱呼</th><th>筆數</th><th>總斤數</th><th>總金額</th></tr></thead>
+      <tbody id="customerTable"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>訂單明細</h2>
+      <table><thead><tr><th>電話</th><th>規格／代宰</th><th>斤數</th><th>金額</th><th>取貨</th><th>狀態</th><th>操作</th></tr></thead>
+      <tbody id="orderTable"></tbody></table>
+    </section>
+
+    <section class="card">
+      <h2>本週設定</h2>
+      <label>本週代號 weekId（換週時改這個，舊週訂單會保留）<input id="setWeekId"></label>
+      <label>結單時間<input id="setDeadline" type="datetime-local"></label>
+      <label>每台斤價格<input id="setPrice" type="number"></label>
+      <label>代宰每台斤加價<input id="setFee" type="number"></label>
+      <label>取貨時間 1<input id="setPickup1"></label>
+      <label>取貨時間 2<input id="setPickup2"></label>
+      <button id="saveSettingsBtn">儲存設定</button> <span id="settingsHint"></span>
+      <p>注意：取貨時間文字要和訂購頁選項一致；改了取貨時間，記得也改訂購頁 index.html 的選項文字。</p>
+    </section>
+
+    <section class="card">
+      <h2>黑名單（失約電話）</h2>
+      <table><thead><tr><th>電話</th><th>原因</th><th>操作</th></tr></thead>
+      <tbody id="blacklistTable"></tbody></table>
+    </section>
+  </div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

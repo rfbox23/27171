@@ -1,0 +1,225 @@
+// 台灣鯛客人訂購頁：送出訂單寫入 Firestore，查詢/加購查 Firestore。
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, doc, getDoc, getDocs,
+  query, where, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => "$" + Math.round(n).toLocaleString("zh-TW");
+const jin1 = (n) => (Math.round(n * 10) / 10).toString();
+
+// 本週預設設定（老闆在後台改了 settings/current 後會自動套用）
+let SETTINGS = {
+  weekId: "2026-12-24",          // 本週代號（取貨週）
+  pricePerJin: 35,               // 每台斤價格
+  slaughterFeePerJin: 10,        // 代宰每台斤加價
+  deadline: "2026-12-23T23:59:59+08:00", // 結單時間
+  pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
+};
+
+let db = null;
+try {
+  if (!window.FIREBASE_CONFIG || window.FIREBASE_CONFIG.apiKey === "YOUR_API_KEY") {
+    throw new Error("not-configured");
+  }
+  db = getFirestore(initializeApp(window.FIREBASE_CONFIG));
+} catch (e) {
+  db = null; // 尚未設定 Firebase：頁面可看，但不能送單
+}
+
+async function loadSettings() {
+  if (!db) return;
+  try {
+    const snap = await getDoc(doc(db, "settings", "current"));
+    if (snap.exists()) SETTINGS = Object.assign({}, SETTINGS, snap.data());
+  } catch (e) { /* 用預設值 */ }
+}
+
+const picked = (name) => document.querySelector('input[name="' + name + '"]:checked').value;
+const amount = () => Math.max(0, parseInt($("amountInput").value, 10) || 0);
+
+function calc() {
+  const slaughter = picked("slaughter");
+  const rate = SETTINGS.pricePerJin + (slaughter === "不代宰" ? 0 : SETTINGS.slaughterFeePerJin);
+  const total = amount();
+  const jin = rate > 0 ? total / rate : 0;
+  const fish = jin * SETTINGS.pricePerJin;
+  const fee = total - fish;
+  return { slaughter, total, jin, fish, fee };
+}
+
+function render() {
+  const c = calc();
+  $("convertLabel").textContent = money(c.total) + " 約可買";
+  $("convertJin").textContent = jin1(c.jin);
+  $("convertSub").textContent = c.slaughter === "不代宰"
+    ? "每台斤 $" + SETTINGS.pricePerJin
+    : "含代宰（每台斤 $" + SETTINGS.pricePerJin + " + 代宰 $" + SETTINGS.slaughterFeePerJin + "，以未宰殺前重量計）";
+  $("minHint").innerHTML = c.total < 300
+    ? '<span class="warn">最少訂 $300，請再加一點。</span>' : "";
+  $("sumFishLabel").textContent = "魚款（約 " + jin1(c.jin) + " 台斤）";
+  $("sumFish").textContent = money(c.fish);
+  $("sumFeeRow").style.display = c.slaughter === "不代宰" ? "none" : "";
+  $("sumFee").textContent = money(c.fee);
+  $("sumTotal").textContent = money(c.total);
+  $("stickyDesc").textContent = picked("size") + "・" + c.slaughter + "・約 " + jin1(c.jin) + " 台斤";
+  $("stickyTotal").textContent = money(c.total);
+  document.querySelectorAll("#amountChips button").forEach((b) => {
+    const v = parseInt(b.dataset.v, 10);
+    b.classList.toggle("on", v === c.total);
+    const rate = SETTINGS.pricePerJin + (c.slaughter === "不代宰" ? 0 : SETTINGS.slaughterFeePerJin);
+    b.innerHTML = money(v) + "<small>約 " + jin1(v / rate) + " 台斤</small>";
+  });
+  const closed = Date.now() > new Date(SETTINGS.deadline).getTime();
+  $("submitBtn").disabled = closed;
+  $("submitBtn").textContent = closed ? "已結單" : "送出預訂";
+  if (closed) $("deadlineBanner").innerHTML = "<b>已結單</b><br>本週預訂已截止，下週再來。";
+}
+
+function buildChips() {
+  $("amountChips").innerHTML = [300, 500, 1000, 2000, 3000]
+    .map((v) => '<button type="button" data-v="' + v + '"></button>').join("");
+  document.querySelectorAll("#amountChips button").forEach((b) => {
+    b.addEventListener("click", () => { $("amountInput").value = b.dataset.v; render(); });
+  });
+}
+
+const normPhone = (s) => (s || "").replace(/\D/g, "");
+const validPhone = (s) => /^09\d{8}$/.test(normPhone(s));
+
+let lastOrder = null;
+
+async function submit() {
+  const c = calc();
+  if (c.total < 300) { alert("最少訂 $300。"); return; }
+  if (Date.now() > new Date(SETTINGS.deadline).getTime()) { alert("已結單。"); return; }
+  const phone = normPhone($("phoneInput").value);
+  if (!validPhone(phone)) { $("phoneError").classList.add("show"); $("phoneInput").focus(); return; }
+  $("phoneError").classList.remove("show");
+  if (!db) { alert("訂購系統尚未設定完成，請聯絡老闆。"); return; }
+
+  $("submitBtn").disabled = true;
+  $("submitBtn").textContent = "送出中…";
+  try {
+    // 黑名單檢查：失約電話不能再訂
+    const bl = await getDoc(doc(db, "blacklist", phone));
+    if (bl.exists()) {
+      alert("這個電話先前失約未取貨，無法再預訂。如有疑問請聯絡老闆。");
+      return;
+    }
+    const order = {
+      phone: phone,
+      name: $("nameInput").value.trim(),
+      size: picked("size"),
+      slaughter: c.slaughter,
+      amount: c.total,
+      jin: Math.round(c.jin * 10) / 10,
+      fishAmount: Math.round(c.fish),
+      slaughterFee: Math.round(c.fee),
+      pickup: picked("pickup"),
+      weekId: SETTINGS.weekId,
+      status: "pending",
+      createdAt: serverTimestamp()
+    };
+    const ref = await addDoc(collection(db, "orders"), order);
+    order.id = ref.id;
+    lastOrder = order;
+    const mine = await fetchMyOrders(phone);
+    showTicket(order, mine);
+  } catch (e) {
+    alert("送出失敗，請檢查網路後再試一次。");
+  } finally {
+    render();
+  }
+}
+
+async function fetchMyOrders(phone) {
+  const q = query(collection(db, "orders"),
+    where("phone", "==", phone), where("weekId", "==", SETTINGS.weekId));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
+    .filter((o) => o.status !== "cancelled");
+}
+
+function showTicket(o, mine) {
+  const totalJin = mine.reduce((a, x) => a + (x.jin || 0), 0);
+  const totalAmt = mine.reduce((a, x) => a + (x.amount || 0), 0);
+  $("ticket").innerHTML =
+    '<div class="ticket-head"><div class="t1">台灣鯛預訂單</div>' +
+    '<div class="t2">27171.tw（愛吃魚吃魚）・到場付現</div></div><dl>' +
+    row("電話", o.phone) + row("規格", o.size) +
+    row("代宰", o.slaughter + (o.slaughter === "不代宰" ? "" : "（未宰殺前重量計）")) +
+    row("數量", "約 " + jin1(o.jin) + " 台斤") +
+    row("取貨", o.pickup) +
+    row("取貨地點", "新屋區興華路一段117巷67號") +
+    '<div class="row grand"><dt>合計</dt><dd>' + money(o.amount) + "</dd></div></dl>" +
+    (mine.length > 1
+      ? '<div class="cum">這次總共購買：約 <b>' + jin1(totalJin) + " 台斤</b>，合計 <b>" +
+        money(totalAmt) + "</b>（共 " + mine.length + " 筆，含加購）</div>"
+      : "");
+  $("orderCard").scrollIntoView({ behavior: "smooth" });
+}
+const row = (k, v) => '<div class="row"><dt>' + k + "</dt><dd>" + v + "</dd></div>";
+
+async function queryOrders() {
+  const phone = normPhone($("queryPhone").value);
+  const box = $("queryResult");
+  if (!validPhone(phone)) { box.innerHTML = '<p class="warn">請填正確的手機號碼。</p>'; return; }
+  if (!db) { box.innerHTML = '<p class="warn">系統尚未設定完成。</p>'; return; }
+  box.innerHTML = "<p>查詢中…</p>";
+  try {
+    const mine = await fetchMyOrders(phone);
+    if (!mine.length) { box.innerHTML = "<p>本週沒有這個電話的訂單。</p>"; return; }
+    const totalJin = mine.reduce((a, x) => a + (x.jin || 0), 0);
+    const totalAmt = mine.reduce((a, x) => a + (x.amount || 0), 0);
+    box.innerHTML = mine.map((o) =>
+      '<div class="summary"><dl>' +
+      row("規格／代宰", o.size + "・" + o.slaughter) +
+      row("數量", "約 " + jin1(o.jin) + " 台斤") +
+      row("取貨", o.pickup) +
+      row("金額", money(o.amount)) + "</dl></div>").join("") +
+      '<p><b>這次總共購買：約 ' + jin1(totalJin) + " 台斤，合計 " + money(totalAmt) +
+      "（共 " + mine.length + ' 筆）</b></p>' +
+      '<button type="button" class="btn btn-main" id="addonBtn">加購（再填一次）</button>';
+    $("addonBtn").addEventListener("click", () => {
+      $("phoneInput").value = phone;
+      $("addonBanner").className = "addon-banner show";
+      $("addonBanner").textContent = "加購模式：填好數量後按「送出預訂」，會顯示加購後的總數量。";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  } catch (e) {
+    box.innerHTML = '<p class="warn">查詢失敗，請稍後再試。</p>';
+  }
+}
+
+$("copyBtn").addEventListener("click", async () => {
+  if (!lastOrder) return;
+  const o = lastOrder;
+  const text = "台灣鯛預訂單（27171.tw 愛吃魚吃魚）\n電話：" + o.phone +
+    "\n規格：" + o.size + "・" + o.slaughter + "\n數量：約 " + jin1(o.jin) +
+    " 台斤，合計 " + money(o.amount) + "\n取貨：" + o.pickup +
+    "，新屋區興華路一段117巷67號，到場付現";
+  try {
+    await navigator.clipboard.writeText(text);
+    $("copyHint").textContent = "已複製。";
+  } catch (e) {
+    $("copyHint").textContent = "複製失敗，請直接截圖訂單卡，取貨時給老闆看。";
+  }
+});
+
+document.querySelectorAll('input[name="size"],input[name="slaughter"],input[name="pickup"]')
+  .forEach((el) => el.addEventListener("change", render));
+$("amountInput").addEventListener("input", render);
+$("amtMinus").addEventListener("click", () => {
+  $("amountInput").value = Math.max(300, amount() - 100); render();
+});
+$("amtPlus").addEventListener("click", () => {
+  $("amountInput").value = amount() + 100; render();
+});
+$("submitBtn").addEventListener("click", submit);
+$("queryBtn").addEventListener("click", queryOrders);
+
+buildChips();
+render();
+loadSettings().then(render);
