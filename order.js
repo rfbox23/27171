@@ -146,6 +146,7 @@ function showTicket(o, mine) {
   const totalJin = mine.reduce((a, x) => a + (x.jin || 0), 0);
   const totalAmt = mine.reduce((a, x) => a + (x.amount || 0), 0);
   $("ticket").innerHTML =
+    '<div style="background:#1a7f37;color:#fff;text-align:center;padding:14px;font-size:22px;font-weight:bold;border-radius:10px;margin-bottom:10px">✅ 預訂完成！</div>' +
     '<div class="ticket-head"><div class="t1">台灣鯛預訂單</div>' +
     '<div class="t2">27171.tw（愛吃魚吃魚）・到場付現</div></div><dl>' +
     row("電話", o.phone) + row("規格", o.size) +
@@ -154,10 +155,9 @@ function showTicket(o, mine) {
     row("取貨", o.pickup) +
     row("取貨地點", "新屋區興華路一段117巷67號") +
     '<div class="row grand"><dt>合計</dt><dd>' + money(o.amount) + "</dd></div></dl>" +
-    (mine.length > 1
-      ? '<div class="cum">這次總共購買：約 <b>' + jin1(totalJin) + " 台斤</b>，合計 <b>" +
-        money(totalAmt) + "</b>（共 " + mine.length + " 筆，含加購）</div>"
-      : "");
+    '<div class="cum" style="font-size:19px;text-align:center;padding:10px">您目前預訂總數：約 <b>' + jin1(totalJin) + " 台斤</b>，合計 <b>" +
+        money(totalAmt) + "</b>" + (mine.length > 1 ? "（共 " + mine.length + " 筆，含加購）" : "") + "</div>" +
+    '<div style="text-align:center;padding:6px;font-weight:bold">請截圖保存，取貨時給老闆看</div>';
   $("orderCard").scrollIntoView({ behavior: "smooth" });
 }
 const row = (k, v) => '<div class="row"><dt>' + k + "</dt><dd>" + v + "</dd></div>";
