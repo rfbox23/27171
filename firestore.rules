@@ -10,7 +10,7 @@ service cloud.firestore {
 
     function isOwner() {
       return request.auth != null
-        && request.auth.token.email == 'rfbox23@gmail.com';
+        && request.auth.token.email in ['rfbox23@gmail.com', 'se661018@gmail.com'];
     }
 
     // 訂單：客人可新增（欄位與金額基本檢查）、可依電話查詢自己的訂單；

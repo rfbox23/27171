@@ -37,7 +37,7 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 $("refreshBtn").addEventListener("click", loadAll);
 
 onAuthStateChanged(auth, async (user) => {
-  const isOwner = !!user && user.email === window.OWNER_EMAIL;
+  const isOwner = !!user && (window.OWNER_EMAILS || [window.OWNER_EMAIL]).includes(user.email);
   $("loginCard").classList.toggle("hidden", isOwner);
   $("adminArea").classList.toggle("hidden", !isOwner);
   if (user && !isOwner) {

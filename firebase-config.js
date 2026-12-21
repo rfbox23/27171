@@ -9,4 +9,4 @@ window.FIREBASE_CONFIG = {
 };
 
 // 老闆登入後台用的 Email（要在 Firebase Authentication 建立這個帳號）
-window.OWNER_EMAIL = "rfbox23@gmail.com";
+window.OWNER_EMAILS = ["rfbox23@gmail.com", "se661018@gmail.com"];
