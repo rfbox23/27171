@@ -158,7 +158,7 @@ function showTicket(o, mine) {
     '<div class="cum" style="font-size:19px;text-align:center;padding:10px">您目前預訂總數：約 <b>' + jin1(totalJin) + " 台斤</b>，合計 <b>" +
         money(totalAmt) + "</b>" + (mine.length > 1 ? "（共 " + mine.length + " 筆，含加購）" : "") + "</div>" +
     '<div style="text-align:center;padding:6px;font-weight:bold">請截圖保存，取貨時給老闆看</div>';
-  $("orderCard").scrollIntoView({ behavior: "smooth" });
+  $("orderCard").classList.add("show"); $("orderCard").scrollIntoView({ behavior: "smooth" });
 }
 const row = (k, v) => '<div class="row"><dt>' + k + "</dt><dd>" + v + "</dd></div>";
 
