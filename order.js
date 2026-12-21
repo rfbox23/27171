@@ -184,7 +184,7 @@ async function queryOrders() {
       "（共 " + mine.length + ' 筆）</b></p>' +
       '<button type="button" class="btn btn-main" id="addonBtn">加購（再填一次）</button>';
     box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm("確定要刪除這筆訂單嗎？刪除後無法恢復，要改數量請重新預訂。")) return;
+      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "確定刪除？再按一次"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "刪除這筆訂單"; }, 4000); return; }
       b.disabled = true; b.textContent = "刪除中…";
       try { await deleteDoc(doc(db, "orders", b.dataset.del)); queryOrders(); }
       catch (e) { alert("刪除失敗，請稍後再試。"); b.disabled = false; b.textContent = "刪除這筆訂單"; }
