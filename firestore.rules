@@ -30,7 +30,8 @@ service cloud.firestore {
       allow read: if isOwner()
         || (resource.data.phone is string
             && request.query.limit <= 50);
-      allow update, delete: if isOwner();
+      allow update: if isOwner();
+      allow delete: if isOwner() || resource.data.status == 'pending';
     }
 
     // 黑名單：客人下單前可查單一電話是否在黑名單（get 單筆）；

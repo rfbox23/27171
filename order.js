@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getFirestore, collection, addDoc, doc, getDoc, getDocs,
-  query, where, serverTimestamp, deleteDoc
+  query, where, serverTimestamp, deleteDoc, limit
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
@@ -136,7 +136,7 @@ async function submit() {
 
 async function fetchMyOrders(phone) {
   const q = query(collection(db, "orders"),
-    where("phone", "==", phone), where("weekId", "==", SETTINGS.weekId));
+    where("phone", "==", phone), where("weekId", "==", SETTINGS.weekId), limit(50));
   const snap = await getDocs(q);
   return snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))
     .filter((o) => o.status !== "cancelled");
