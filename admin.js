@@ -94,16 +94,28 @@ function renderStats() {
   $("szAnyJin").textContent = j(bySize(SIZES[0]));
   $("sz12Jin").textContent = j(bySize(SIZES[1]));
   $("sz2Jin").textContent = j(bySize(SIZES[2]));
-  const pickupNames = [...new Set(list.map((o) => o.pickup))];
-  $("sizeTable").innerHTML = SIZES.map((name) => {
-    const arr = bySize(name);
-    const per = pickupNames.map((p) =>
-      esc(p) + "：" + jin1(sum(arr.filter((o) => o.pickup === p), (o) => o.jin || 0)) + " 斤"
-    ).join("<br>") || "—";
-    return "<tr><td>" + esc(name) + "</td><td>" + arr.length + "</td><td>" +
-      jin1(sum(arr, (o) => o.jin || 0)) + "</td><td>" + per + "</td></tr>";
-  }).join("");
-
+  const SLAUGHTERS = ["不代宰", "二去", "三去"];
+  const matrix = (title, arr) => {
+    const cell = (size, sl) => {
+      const a = arr.filter((o) => o.size === size && o.slaughter === sl);
+      return a.length ? jin1(sum(a, (o) => o.jin || 0)) + " 斤／" + a.length + " 筆" : "—";
+    };
+    const rows = SIZES.map((size) => {
+      const a = arr.filter((o) => o.size === size);
+      return "<tr><td>" + esc(size) + "</td>" +
+        SLAUGHTERS.map((sl) => "<td>" + cell(size, sl) + "</td>").join("") +
+        '<td class="tot">' + jin1(sum(a, (o) => o.jin || 0)) + " 斤／" + a.length + " 筆</td></tr>";
+    }).join("");
+    const totRow = "<tr><td>合計</td>" + SLAUGHTERS.map((sl) => {
+      const a = arr.filter((o) => o.slaughter === sl);
+      return '<td class="tot">' + jin1(sum(a, (o) => o.jin || 0)) + " 斤／" + a.length + " 筆</td>";
+    }).join("") + '<td class="tot">' + jin1(sum(arr, (o) => o.jin || 0)) + " 斤／" + arr.length + " 筆</td></tr>";
+    return "<h3>" + esc(title) + '</h3><table class="matrix"><tr><th>規格</th><th>不代宰</th><th>二去</th><th>三去</th><th>小計</th></tr>' +
+      rows + totRow + "</table>";
+  };
+  const pickupNames = [...new Set(list.map((o) => o.pickup))].sort();
+  $("sizeMatrix").innerHTML = matrix("全部取貨時間合計", list) +
+    pickupNames.map((p) => matrix(p + " 取貨", list.filter((o) => o.pickup === p))).join("");
   // 依取貨時間
   const pickups = [...new Set(list.map((o) => o.pickup))];
   $("pickupTable").innerHTML = pickups.map((p) => {

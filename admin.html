@@ -21,6 +21,7 @@
   button.small{padding:6px 10px;font-size:.9rem}
   .hidden{display:none} .warn{color:#c62f1d;font-weight:700}
   .row-btns button{margin:2px}
+  .matrix td,.matrix th{text-align:center} .matrix td:first-child,.matrix th:first-child{text-align:left;font-weight:700} .matrix .tot{font-weight:900;color:#c62f1d}
 </style>
 </head>
 <body>
@@ -66,16 +67,13 @@
     </section>
 
     <section class="card">
-      <h2>三種規格重量（備貨用）</h2>
+      <h2>規格 × 代宰備貨表（斤數／筆數）</h2>
       <div class="big">
         <div class="stat"><b id="szAnyJin">0</b><span>1 斤以上不限大小（台斤）</span></div>
         <div class="stat"><b id="sz12Jin">0</b><span>1–2 斤（台斤）</span></div>
         <div class="stat"><b id="sz2Jin">0</b><span>2 斤以上（台斤）</span></div>
       </div>
-      <table>
-        <tr><th>規格</th><th>筆數</th><th>總斤數</th><th>各取貨時間斤數</th></tr>
-        <tbody id="sizeTable"></tbody>
-      </table>
+      <div id="sizeMatrix"></div>
     </section>
 
     <section class="card">
@@ -118,6 +116,6 @@
 </div>
 
 <script src="firebase-config.js"></script>
-<script type="module" src="admin.js?v=2"></script>
+<script type="module" src="admin.js?v=3"></script>
 </body>
 </html>
