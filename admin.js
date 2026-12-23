@@ -87,6 +87,23 @@ function renderStats() {
   $("sl3Count").textContent = s3.length;
   $("slNoneCount").textContent = sn.length;
 
+
+  // 三種規格重量
+  const SIZES = ["1 斤以上不限大小", "1–2 斤", "2 斤以上"];
+  const bySize = (name) => list.filter((o) => o.size === name);
+  $("szAnyJin").textContent = j(bySize(SIZES[0]));
+  $("sz12Jin").textContent = j(bySize(SIZES[1]));
+  $("sz2Jin").textContent = j(bySize(SIZES[2]));
+  const pickupNames = [...new Set(list.map((o) => o.pickup))];
+  $("sizeTable").innerHTML = SIZES.map((name) => {
+    const arr = bySize(name);
+    const per = pickupNames.map((p) =>
+      esc(p) + "：" + jin1(sum(arr.filter((o) => o.pickup === p), (o) => o.jin || 0)) + " 斤"
+    ).join("<br>") || "—";
+    return "<tr><td>" + esc(name) + "</td><td>" + arr.length + "</td><td>" +
+      jin1(sum(arr, (o) => o.jin || 0)) + "</td><td>" + per + "</td></tr>";
+  }).join("");
+
   // 依取貨時間
   const pickups = [...new Set(list.map((o) => o.pickup))];
   $("pickupTable").innerHTML = pickups.map((p) => {
@@ -186,7 +203,11 @@ $("copyStatsBtn").addEventListener("click", async () => {
     " 台斤，總金額 " + money(sum(list, (o) => o.amount || 0)) + "\n" +
     "代宰總共約 " + jin1(sum(s2.concat(s3), (o) => o.jin || 0)) + " 台斤" +
     "（二去 " + jin1(sum(s2, (o) => o.jin || 0)) + " 斤／" + s2.length + " 筆，" +
-    "三去 " + jin1(sum(s3, (o) => o.jin || 0)) + " 斤／" + s3.length + " 筆）";
+    "三去 " + jin1(sum(s3, (o) => o.jin || 0)) + " 斤／" + s3.length + " 筆）\n" +
+    ["1 斤以上不限大小", "1–2 斤", "2 斤以上"].map((name) => {
+      const arr = list.filter((o) => o.size === name);
+      return name + " 約 " + jin1(sum(arr, (o) => o.jin || 0)) + " 台斤／" + arr.length + " 筆";
+    }).join("\n");
   try {
     await navigator.clipboard.writeText(text);
     $("copyHint").textContent = "已複製。";
