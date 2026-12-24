@@ -160,7 +160,11 @@ function showTicket(o, mine) {
     '<div style="margin-top:10px"><b>您所有預訂的單子：</b>' +
     mine.map((x, i) => '<div style="border-top:1px dashed #ccc;padding:8px 2px">第 ' + (i + 1) + ' 筆：' + x.size + '・' + x.slaughter + '，約 ' + jin1(x.jin) + ' 台斤，' + money(x.amount) + '<br>取貨：' + x.pickup + '</div>').join("") +
     "</div>" +
-    '<div style="text-align:center;padding:6px;font-weight:bold">請截圖保存，取貨時給老闆看</div>';
+    '<div style="text-align:center;padding:6px;font-weight:bold">請截圖保存，取貨時給老闆看</div>' +
+    '<div style="background:#fff7e0;border:2px dashed #e8a90c;border-radius:12px;text-align:center;padding:12px;margin-top:10px;font-weight:bold;color:#5c4300">' +
+    "⭐ 再提醒一次：請加入最愛／加到手機主畫面，防止遺失連結<br>" +
+    "取貨地點與地圖都在 27171.tw 裡，遺失連結會找不到地標<br>" +
+    "點訂單卡下面的黃色按鈕照步驟加入</div>";
   $("orderCard").classList.add("show"); $("orderCard").scrollIntoView({ behavior: "smooth" });
 }
 const row = (k, v) => '<div class="row"><dt>' + k + "</dt><dd>" + v + "</dd></div>";
@@ -209,7 +213,9 @@ $("copyBtn").addEventListener("click", async () => {
   const text = "台灣鯛預訂單（27171.tw 愛吃魚吃魚）\n電話：" + o.phone +
     "\n規格：" + o.size + "・" + o.slaughter + "\n數量：約 " + jin1(o.jin) +
     " 台斤，合計 " + money(o.amount) + "\n取貨：" + o.pickup +
-    "，新屋區興華路一段117巷67號，到場付現";
+    "，新屋區興華路一段117巷67號，到場付現" +
+    "\n⭐ 請加入最愛／加到手機主畫面，防止遺失連結，取貨地點與地圖都在連結裡：" +
+    "\nhttps://27171.tw";
   try {
     await navigator.clipboard.writeText(text);
     $("copyHint").textContent = "已複製。";
@@ -229,6 +235,93 @@ $("amtPlus").addEventListener("click", () => {
 });
 $("submitBtn").addEventListener("click", submit);
 $("queryBtn").addEventListener("click", queryOrders);
+
+// 加入最愛／加到主畫面：提醒客人防止遺失訂購連結。
+// 瀏覽器不允許網頁自動加入最愛，所以依手機類型顯示正確步驟。
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+});
+
+function favSteps() {
+  const ua = navigator.userAgent || "";
+  const inApp = /Line\/|FBAN|FBAV|Instagram|Messenger/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  if (inApp) {
+    return [
+      "您現在是在 LINE／Facebook 裡面打開，先點右上角的「⋯」或「︙」",
+      "選「用 Safari 開啟」或「用 Chrome 開啟」",
+      "打開後，再點本頁最上面的「⭐ 加入最愛／加到主畫面」照步驟加入"
+    ];
+  }
+  if (ios) {
+    return [
+      "點瀏覽器上的「分享」按鈕（方框加向上箭頭）",
+      "往下滑，選「加入主畫面」（想加書籤就選「加入書籤／加入喜好項目」）",
+      "名稱不用改，點右上角「加入」就完成了",
+      "以後在手機主畫面點「愛吃魚27171」圖示，就能直接訂購"
+    ];
+  }
+  if (android) {
+    return [
+      "點瀏覽器右上角的「︙」選單",
+      "選「加入主畫面」或「加到書籤／加入最愛」",
+      "名稱不用改，點「加入／新增」就完成了",
+      "以後在手機主畫面點「愛吃魚27171」圖示，就能直接訂購"
+    ];
+  }
+  return [
+    "按鍵盤 Ctrl＋D（Mac 是 Cmd＋D），或點網址列右邊的星星 ☆",
+    "選「加入書籤／加入最愛」，名稱不用改",
+    "以後從書籤／最愛點開，就能直接訂購"
+  ];
+}
+
+function openFavModal() {
+  $("favSteps").innerHTML = favSteps().map((s) => "<li>" + s + "</li>").join("");
+  $("favCopyHint").textContent = "";
+  $("favModal").classList.add("show");
+}
+function closeFavModal() {
+  $("favModal").classList.remove("show");
+}
+
+document.querySelectorAll(".fav-btn").forEach((b) => {
+  b.addEventListener("click", async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      try { await installPrompt.userChoice; } catch (e) { /* 改顯示步驟 */ }
+      installPrompt = null;
+      return;
+    }
+    openFavModal();
+  });
+});
+$("favCloseBtn").addEventListener("click", closeFavModal);
+$("favModal").addEventListener("click", (e) => {
+  if (e.target === $("favModal")) closeFavModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeFavModal();
+});
+$("favCopyBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText("https://27171.tw");
+    $("favCopyHint").textContent = "已複製訂購連結 https://27171.tw";
+  } catch (e) {
+    $("favCopyHint").textContent = "複製失敗，請記住網址 27171.tw（愛吃魚吃魚）";
+  }
+});
+
+// 已從主畫面圖示打開（已加入）：不用再提醒加入最愛
+if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+  document.querySelectorAll(".fav-bar, .fav-remind").forEach((el) => {
+    el.style.display = "none";
+  });
+}
 
 buildChips();
 render();
