@@ -27,6 +27,9 @@
   .confirm-select{width:auto;min-width:118px;margin:0;padding:9px;font-weight:700}
   tr.confirmed{background:#e5f6ec} tr.not-coming{background:#fdecea;color:#8a1f14} tr.no-answer{background:#fff6d8}
   .spec-line{white-space:nowrap}
+  .slot-btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .slot-btns button{background:#fff;color:#0b5f56;border:2px solid #0b5f56}
+  .slot-btns button.on{background:#c62f1d;border-color:#c62f1d;color:#fff}
 </style>
 </head>
 <body>
@@ -79,15 +82,16 @@
         <div class="stat"><b id="sz2Jin">0</b><span>2 斤以上（台斤）</span></div>
       </div>
       <div id="sizeMatrix"></div>
-      <h3>顧客確認表（打電話確認會不會來）</h3>
+      <h3>顧客確認表（分時段，打電話確認會不會來）</h3>
+      <div class="slot-btns" id="confirmSlots"></div>
       <p id="confirmSummary"></p>
       <div class="table-wrap">
       <table>
-        <thead><tr><th>顧客姓名</th><th>電話（點了直接撥）</th><th>購買規格</th><th>取貨時間</th><th>確認</th></tr></thead>
+        <thead><tr><th>姓名</th><th>電話（點了直接撥）</th><th>購買規格</th><th>要不要代宰</th><th>電話確認</th></tr></thead>
         <tbody id="confirmTable"></tbody>
       </table>
       </div>
-      <p>打完電話在「確認」欄選結果，會自動存起來，重新整理也不會消失。選「不來了」的訂單會從上面的備貨總數扣除；改回「已確認會來」就會加回來。</p>
+      <p>一次只顯示一個取貨時段，先處理今天的魚；要看下一個時段，點上面時段按鈕切換。打完電話在「電話確認」欄選結果，會自動存起來，重新整理也不會消失。選「不來了」的訂單會從上面的備貨總數扣除；改回「已確認會來」就會加回來。</p>
     </section>
 
     <section class="card">
@@ -130,6 +134,6 @@
 </div>
 
 <script src="firebase-config.js"></script>
-<script type="module" src="admin.js?v=4"></script>
+<script type="module" src="admin.js?v=5"></script>
 </body>
 </html>

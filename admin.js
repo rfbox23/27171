@@ -20,6 +20,7 @@ let SETTINGS = {
   pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
 };
 let orders = [];
+let selectedConfirmPickup = ""; // 顧客確認表目前顯示的取貨時段（預設第一個時段）
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -176,15 +177,29 @@ function renderConfirmTable() {
     const i = (SETTINGS.pickupOptions || []).indexOf(p);
     return i === -1 ? 99 : i;
   };
-  const rows = Object.values(groups).sort((a, b) =>
+  const allRows = Object.values(groups).sort((a, b) =>
     pickupOrder(a.pickup) - pickupOrder(b.pickup) ||
     String(a.pickup).localeCompare(String(b.pickup), "zh-Hant") ||
     String(a.name || a.phone).localeCompare(String(b.name || b.phone), "zh-Hant"));
+  // 分時段列出：一次只顯示一個取貨時段，預設第一個（今天）時段
+  const slots = [...new Set(allRows.map((r) => r.pickup))];
+  if (!slots.includes(selectedConfirmPickup)) selectedConfirmPickup = slots[0] || "";
+  const rows = allRows.filter((r) => r.pickup === selectedConfirmPickup);
+  $("confirmSlots").innerHTML = slots.map((p) =>
+    '<button type="button" data-pickup="' + esc(p) + '"' +
+    (p === selectedConfirmPickup ? ' class="on"' : "") + ">" + esc(p) + "（" +
+    allRows.filter((r) => r.pickup === p).length + " 位）</button>").join("");
+  document.querySelectorAll("#confirmSlots button").forEach((b) => {
+    b.addEventListener("click", () => {
+      selectedConfirmPickup = b.dataset.pickup;
+      renderConfirmTable();
+    });
+  });
   const count = (v) => rows.filter((r) => (r.confirmStatus || "") === v).length;
   $("confirmSummary").textContent = rows.length
-    ? "共 " + rows.length + " 位顧客待取貨：已確認會來 " + count("confirmed") +
-      " 位、未確認 " + count("") + " 位、未接通 " + count("no_answer") +
-      " 位、不來了 " + count("not_coming") + " 位。"
+    ? selectedConfirmPickup + " 這個時段共 " + rows.length + " 位顧客：已確認會來 " +
+      count("confirmed") + " 位、未確認 " + count("") + " 位、未接通 " +
+      count("no_answer") + " 位、不來了 " + count("not_coming") + " 位。"
     : "目前沒有待取貨的顧客。";
   const options = [
     ["", "未確認"], ["confirmed", "已確認會來"],
@@ -194,24 +209,28 @@ function renderConfirmTable() {
     const totalJin = r.items.reduce((a, o) => a + (o.jin || 0), 0);
     const totalAmt = r.items.reduce((a, o) => a + (o.amount || 0), 0);
     const specs = r.items.map((o) =>
-      '<span class="spec-line">' + esc(o.size) + "・" + esc(o.slaughter) +
+      '<span class="spec-line">' + esc(o.size) +
       "・約 " + jin1(o.jin || 0) + " 台斤・" + money(o.amount || 0) + "</span>").join("<br>") +
       (r.items.length > 1
         ? "<br><b>合計約 " + jin1(totalJin) + " 台斤・" + money(totalAmt) +
           "（" + r.items.length + " 筆）</b>" : "");
+    const slaughterLines = r.items.map((o) =>
+      '<span class="spec-line">' +
+      (o.slaughter === "不代宰" ? "不代宰" : "<b>要代宰（" + esc(o.slaughter) + "）</b>") +
+      "</span>").join("<br>");
     const cls = r.confirmStatus === "confirmed" ? "confirmed"
       : r.confirmStatus === "not_coming" ? "not-coming"
       : r.confirmStatus === "no_answer" ? "no-answer" : "";
     return '<tr class="' + cls + '"><td>' + esc(r.name || "（未填姓名）") + "</td>" +
       '<td><a class="call-btn" href="tel:' + esc(r.phone) + '">📞 ' + esc(r.phone) + "</a></td>" +
-      "<td>" + specs + "</td><td>" + esc(r.pickup) + "</td>" +
+      "<td>" + specs + "</td><td>" + slaughterLines + "</td>" +
       '<td><select class="confirm-select" data-ids="' +
       r.items.map((o) => o.id).join(",") + '">' +
       options.map(([v, label]) =>
         '<option value="' + v + '"' +
         ((r.confirmStatus || "") === v ? " selected" : "") + ">" + label + "</option>").join("") +
       "</select></td></tr>";
-  }).join("") || '<tr><td colspan="5">本週尚無待取貨訂單</td></tr>';
+  }).join("") || '<tr><td colspan="5">這個時段尚無待取貨訂單</td></tr>';
   document.querySelectorAll("#confirmTable .confirm-select").forEach((sel) => {
     sel.addEventListener("change", () => setConfirmStatus(sel));
   });
