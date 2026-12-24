@@ -63,7 +63,8 @@ async function loadAll() {
 }
 
 function activeOrders() {
-  return orders.filter((o) => o.status !== "cancelled");
+  // 已取消、或電話確認「不來了」的訂單不計入備貨總數（確認表仍會顯示，可改回）
+  return orders.filter((o) => o.status !== "cancelled" && o.confirmStatus !== "not_coming");
 }
 
 function renderStats() {
@@ -116,6 +117,7 @@ function renderStats() {
   const pickupNames = [...new Set(list.map((o) => o.pickup))].sort();
   $("sizeMatrix").innerHTML = matrix("全部取貨時間合計", list) +
     pickupNames.map((p) => matrix(p + " 取貨", list.filter((o) => o.pickup === p))).join("");
+  renderConfirmTable();
   // 依取貨時間
   const pickups = [...new Set(list.map((o) => o.pickup))];
   $("pickupTable").innerHTML = pickups.map((p) => {
@@ -135,14 +137,14 @@ function renderStats() {
     if (o.name) byPhone[o.phone].name = o.name;
   });
   $("customerTable").innerHTML = Object.entries(byPhone).map(([phone, c]) =>
-    "<tr><td>" + esc(phone) + "</td><td>" + esc(c.name) + "</td><td>" + c.count +
+    '<tr><td><a href="tel:' + esc(phone) + '">' + esc(phone) + "</a></td><td>" + esc(c.name) + "</td><td>" + c.count +
     "</td><td>" + jin1(c.jin) + "</td><td>" + money(c.amount) + "</td></tr>").join("")
     || '<tr><td colspan="5">本週尚無訂單</td></tr>';
 
   // 訂單明細
   const statusText = { pending: "待取貨", picked: "已取貨", noshow: "失約", cancelled: "已取消" };
   $("orderTable").innerHTML = orders.map((o) =>
-    "<tr><td>" + esc(o.phone) + (o.name ? "<br>" + esc(o.name) : "") + "</td><td>" +
+    '<tr><td><a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + "</a>" + (o.name ? "<br>" + esc(o.name) : "") + "</td><td>" +
     esc(o.size) + "・" + esc(o.slaughter) + "</td><td>" + jin1(o.jin || 0) +
     "</td><td>" + money(o.amount || 0) + "</td><td>" + esc(o.pickup) + "</td><td>" +
     (statusText[o.status] || o.status) + '</td><td class="row-btns">' +
@@ -154,6 +156,79 @@ function renderStats() {
   document.querySelectorAll("#orderTable button").forEach((b) => {
     b.addEventListener("click", () => setOrderStatus(b.dataset.id, b.dataset.act));
   });
+}
+
+// 顧客確認表：同一電話＋同一取貨時間合併成一列，打一次電話確認全部訂單。
+function renderConfirmTable() {
+  const pending = orders.filter((o) => o.status === "pending" || !o.status);
+  const groups = {};
+  pending.forEach((o) => {
+    const key = (o.phone || "") + "|" + (o.pickup || "");
+    groups[key] = groups[key] || {
+      phone: o.phone || "", name: "", pickup: o.pickup || "",
+      items: [], confirmStatus: o.confirmStatus || ""
+    };
+    if (o.name) groups[key].name = o.name;
+    if (o.confirmStatus) groups[key].confirmStatus = o.confirmStatus;
+    groups[key].items.push(o);
+  });
+  const pickupOrder = (p) => {
+    const i = (SETTINGS.pickupOptions || []).indexOf(p);
+    return i === -1 ? 99 : i;
+  };
+  const rows = Object.values(groups).sort((a, b) =>
+    pickupOrder(a.pickup) - pickupOrder(b.pickup) ||
+    String(a.pickup).localeCompare(String(b.pickup), "zh-Hant") ||
+    String(a.name || a.phone).localeCompare(String(b.name || b.phone), "zh-Hant"));
+  const count = (v) => rows.filter((r) => (r.confirmStatus || "") === v).length;
+  $("confirmSummary").textContent = rows.length
+    ? "共 " + rows.length + " 位顧客待取貨：已確認會來 " + count("confirmed") +
+      " 位、未確認 " + count("") + " 位、未接通 " + count("no_answer") +
+      " 位、不來了 " + count("not_coming") + " 位。"
+    : "目前沒有待取貨的顧客。";
+  const options = [
+    ["", "未確認"], ["confirmed", "已確認會來"],
+    ["no_answer", "未接通"], ["not_coming", "不來了"]
+  ];
+  $("confirmTable").innerHTML = rows.map((r) => {
+    const totalJin = r.items.reduce((a, o) => a + (o.jin || 0), 0);
+    const totalAmt = r.items.reduce((a, o) => a + (o.amount || 0), 0);
+    const specs = r.items.map((o) =>
+      '<span class="spec-line">' + esc(o.size) + "・" + esc(o.slaughter) +
+      "・約 " + jin1(o.jin || 0) + " 台斤・" + money(o.amount || 0) + "</span>").join("<br>") +
+      (r.items.length > 1
+        ? "<br><b>合計約 " + jin1(totalJin) + " 台斤・" + money(totalAmt) +
+          "（" + r.items.length + " 筆）</b>" : "");
+    const cls = r.confirmStatus === "confirmed" ? "confirmed"
+      : r.confirmStatus === "not_coming" ? "not-coming"
+      : r.confirmStatus === "no_answer" ? "no-answer" : "";
+    return '<tr class="' + cls + '"><td>' + esc(r.name || "（未填姓名）") + "</td>" +
+      '<td><a class="call-btn" href="tel:' + esc(r.phone) + '">📞 ' + esc(r.phone) + "</a></td>" +
+      "<td>" + specs + "</td><td>" + esc(r.pickup) + "</td>" +
+      '<td><select class="confirm-select" data-ids="' +
+      r.items.map((o) => o.id).join(",") + '">' +
+      options.map(([v, label]) =>
+        '<option value="' + v + '"' +
+        ((r.confirmStatus || "") === v ? " selected" : "") + ">" + label + "</option>").join("") +
+      "</select></td></tr>";
+  }).join("") || '<tr><td colspan="5">本週尚無待取貨訂單</td></tr>';
+  document.querySelectorAll("#confirmTable .confirm-select").forEach((sel) => {
+    sel.addEventListener("change", () => setConfirmStatus(sel));
+  });
+}
+
+async function setConfirmStatus(sel) {
+  const ids = sel.dataset.ids.split(",").filter(Boolean);
+  const value = sel.value;
+  sel.disabled = true;
+  try {
+    await Promise.all(ids.map((id) => updateDoc(doc(db, "orders", id),
+      { confirmStatus: value, confirmUpdatedAt: serverTimestamp() })));
+    await loadAll();
+  } catch (e) {
+    sel.disabled = false;
+    alert("確認狀態儲存失敗，請檢查網路後再選一次。");
+  }
 }
 
 async function setOrderStatus(id, status) {
