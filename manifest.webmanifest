@@ -1,18 +1,1 @@
-{
-  "name": "台灣鯛預訂 27171.tw",
-  "short_name": "愛吃魚27171",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "background_color": "#eef6f4",
-  "theme_color": "#0b5f56",
-  "lang": "zh-Hant",
-  "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
-}
+{"background_color":"#eef6f4","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icon.svg","type":"image/svg+xml"},{"purpose":"any","sizes":"512x512","src":"icon.svg","type":"image/svg+xml"}],"id":"/","lang":"zh-Hant","name":"台灣鯛預訂 27171.tw","scope":"/","short_name":"愛吃魚27171","start_url":"/","theme_color":"#0b5f56"}

@@ -242,6 +242,10 @@ let installPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
   installPrompt = e;
+  // Android／電腦 Chrome 可一鍵安裝：按鈕改成一鍵加入
+  document.querySelectorAll(".fav-btn").forEach((b) => {
+    b.textContent = "⭐ 一鍵加入主畫面";
+  });
 });
 
 function favSteps() {
