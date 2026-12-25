@@ -15,7 +15,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let SETTINGS = {
-  weekId: "2026-12-24", pricePerJin: 35, slaughterFeePerJin: 10,
+  weekId: "2026-12-24", pricePerJin: 35, slaughterFeePerJin: 10, fee2: 10, fee3: 15,
   deadline: "2026-12-23T23:59:59+08:00",
   pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
 };
@@ -281,7 +281,8 @@ function fillSettingsForm() {
   $("setWeekId").value = SETTINGS.weekId;
   $("setDeadline").value = String(SETTINGS.deadline).slice(0, 16);
   $("setPrice").value = SETTINGS.pricePerJin;
-  $("setFee").value = SETTINGS.slaughterFeePerJin;
+  $("setFee2").value = SETTINGS.fee2 ?? SETTINGS.slaughterFeePerJin ?? 10;
+  $("setFee3").value = SETTINGS.fee3 ?? 15;
   $("setPickup1").value = (SETTINGS.pickupOptions || [])[0] || "";
   $("setPickup2").value = (SETTINGS.pickupOptions || [])[1] || "";
 }
@@ -291,7 +292,9 @@ $("saveSettingsBtn").addEventListener("click", async () => {
     weekId: $("setWeekId").value.trim(),
     deadline: $("setDeadline").value + ":59+08:00",
     pricePerJin: parseInt($("setPrice").value, 10) || 35,
-    slaughterFeePerJin: parseInt($("setFee").value, 10) || 10,
+    fee2: parseInt($("setFee2").value, 10) || 10,
+    fee3: parseInt($("setFee3").value, 10) || 15,
+    slaughterFeePerJin: parseInt($("setFee2").value, 10) || 10,
     pickupOptions: [$("setPickup1").value.trim(), $("setPickup2").value.trim()].filter(Boolean)
   };
   await setDoc(doc(db, "settings", "current"), SETTINGS);

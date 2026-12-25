@@ -13,7 +13,9 @@ const jin1 = (n) => (Math.round(n * 10) / 10).toString();
 let SETTINGS = {
   weekId: "2026-12-24",          // 本週代號（取貨週）
   pricePerJin: 35,               // 每台斤價格
-  slaughterFeePerJin: 10,        // 代工處理每台斤加價
+  slaughterFeePerJin: 10,        // 舊版單一加價（相容用，視為二去）
+  fee2: 10,                      // 代工費：二去每台斤
+  fee3: 15,                      // 代工費：三去每台斤
   deadline: "2026-12-23T23:59:59+08:00", // 結單時間
   pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
 };
@@ -40,10 +42,14 @@ const picked = (name) => document.querySelector('input[name="' + name + '"]:chec
 const amount = () => Math.max(0, parseInt($("amountInput").value, 10) || 0);
 // 顯示用：資料值「不代宰」不變，畫面顯示「不用處理」
 const dispSlaughter = (v) => (v === "不代宰" ? "不用處理" : v);
+// 分級代工費：二去 fee2、三去 fee3、不用處理 0；舊設定只有 slaughterFeePerJin 時二去沿用舊值
+const feeFor = (slaughter) => slaughter === "二去"
+  ? (SETTINGS.fee2 ?? SETTINGS.slaughterFeePerJin ?? 10)
+  : slaughter === "三去" ? (SETTINGS.fee3 ?? 15) : 0;
 
 function calc() {
   const slaughter = picked("slaughter");
-  const rate = SETTINGS.pricePerJin + (slaughter === "不代宰" ? 0 : SETTINGS.slaughterFeePerJin);
+  const rate = SETTINGS.pricePerJin + feeFor(slaughter);
   const total = amount();
   const jin = rate > 0 ? total / rate : 0;
   const fish = jin * SETTINGS.pricePerJin;
@@ -57,7 +63,7 @@ function render() {
   $("convertJin").textContent = jin1(c.jin);
   $("convertSub").textContent = c.slaughter === "不代宰"
     ? "每台斤 $" + SETTINGS.pricePerJin
-    : "含代工處理（每台斤 $" + SETTINGS.pricePerJin + " + 代工費 $" + SETTINGS.slaughterFeePerJin + "，以處理前重量計）";
+    : "含代工處理" + c.slaughter + "（每台斤 $" + SETTINGS.pricePerJin + " + 代工費 $" + feeFor(c.slaughter) + "，以處理前重量計）";
   $("minHint").innerHTML = c.total < 500
     ? '<span class="warn">最少訂 $500，請再加一點。</span>' : "";
   $("sumFishLabel").textContent = "魚款（約 " + jin1(c.jin) + " 台斤）";
@@ -70,7 +76,7 @@ function render() {
   document.querySelectorAll("#amountChips button").forEach((b) => {
     const v = parseInt(b.dataset.v, 10);
     b.classList.toggle("on", v === c.total);
-    const rate = SETTINGS.pricePerJin + (c.slaughter === "不代宰" ? 0 : SETTINGS.slaughterFeePerJin);
+    const rate = SETTINGS.pricePerJin + feeFor(c.slaughter);
     b.innerHTML = money(v) + "<small>約 " + jin1(v / rate) + " 台斤</small>";
   });
   const closed = Date.now() > new Date(SETTINGS.deadline).getTime();
