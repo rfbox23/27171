@@ -188,18 +188,25 @@ async function queryOrders() {
     if (!mine.length) { box.innerHTML = "<p>本週沒有這個電話的訂單。</p>"; return; }
     const totalJin = mine.reduce((a, x) => a + (x.jin || 0), 0);
     const totalAmt = mine.reduce((a, x) => a + (x.amount || 0), 0);
+    const closed = Date.now() > new Date(SETTINGS.deadline).getTime();
     box.innerHTML = mine.map((o) =>
       '<div class="summary"><dl>' +
       row("規格／處理", o.size + "・" + dispSlaughter(o.slaughter)) +
       row("數量", "約 " + jin1(o.jin) + " 台斤") +
       row("取貨", o.pickup) +
       row("金額", money(o.amount)) + "</dl>" +
-      '<button type="button" class="btn" data-del="' + o.id + '" style="background:#c0392b;color:#fff;margin-top:8px">刪除這筆訂單</button></div>').join("") +
+      (closed
+        ? '<p class="warn" style="margin-top:8px">已結單，如需取消請加入 LINE 群組告訴我們</p>'
+        : '<button type="button" class="btn" data-del="' + o.id + '" data-amt="' + o.amount + '" style="background:#c0392b;color:#fff;margin-top:8px">刪除這筆訂單</button>') +
+      '</div>').join("") +
       '<p><b>這次總共購買：約 ' + jin1(totalJin) + " 台斤，合計 " + money(totalAmt) +
       "（共 " + mine.length + ' 筆）</b></p>' +
       '<button type="button" class="btn btn-main" id="addonBtn">加購（再填一次）</button>';
     box.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-      if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "確定刪除？再按一次"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "刪除這筆訂單"; }, 4000); return; }
+      if (Date.now() > new Date(SETTINGS.deadline).getTime()) { alert("已結單，如需取消請加入 LINE 群組告訴我們"); queryOrders(); return; }
+      const input = prompt("請輸入這筆訂單金額確認刪除");
+      if (input === null) return;
+      if (Number(String(input).replace(/[^0-9]/g, "")) !== Number(b.dataset.amt)) { alert("金額不對，未刪除"); return; }
       b.disabled = true; b.textContent = "刪除中…";
       try { await deleteDoc(doc(db, "orders", b.dataset.del)); queryOrders(); }
       catch (e) { alert("刪除失敗，請稍後再試。"); b.disabled = false; b.textContent = "刪除這筆訂單"; }
