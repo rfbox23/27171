@@ -13,7 +13,7 @@ const jin1 = (n) => (Math.round(n * 10) / 10).toString();
 let SETTINGS = {
   weekId: "2026-12-24",          // 本週代號（取貨週）
   pricePerJin: 35,               // 每台斤價格
-  slaughterFeePerJin: 10,        // 代宰每台斤加價
+  slaughterFeePerJin: 10,        // 代工處理每台斤加價
   deadline: "2026-12-23T23:59:59+08:00", // 結單時間
   pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
 };
@@ -38,6 +38,8 @@ async function loadSettings() {
 
 const picked = (name) => document.querySelector('input[name="' + name + '"]:checked').value;
 const amount = () => Math.max(0, parseInt($("amountInput").value, 10) || 0);
+// 顯示用：資料值「不代宰」不變，畫面顯示「不用處理」
+const dispSlaughter = (v) => (v === "不代宰" ? "不用處理" : v);
 
 function calc() {
   const slaughter = picked("slaughter");
@@ -55,7 +57,7 @@ function render() {
   $("convertJin").textContent = jin1(c.jin);
   $("convertSub").textContent = c.slaughter === "不代宰"
     ? "每台斤 $" + SETTINGS.pricePerJin
-    : "含代宰（每台斤 $" + SETTINGS.pricePerJin + " + 代宰 $" + SETTINGS.slaughterFeePerJin + "，以未宰殺前重量計）";
+    : "含代工處理（每台斤 $" + SETTINGS.pricePerJin + " + 代工費 $" + SETTINGS.slaughterFeePerJin + "，以處理前重量計）";
   $("minHint").innerHTML = c.total < 300
     ? '<span class="warn">最少訂 $300，請再加一點。</span>' : "";
   $("sumFishLabel").textContent = "魚款（約 " + jin1(c.jin) + " 台斤）";
@@ -63,7 +65,7 @@ function render() {
   $("sumFeeRow").style.display = c.slaughter === "不代宰" ? "none" : "";
   $("sumFee").textContent = money(c.fee);
   $("sumTotal").textContent = money(c.total);
-  $("stickyDesc").textContent = picked("size") + "・" + c.slaughter + "・約 " + jin1(c.jin) + " 台斤";
+  $("stickyDesc").textContent = picked("size") + "・" + dispSlaughter(c.slaughter) + "・約 " + jin1(c.jin) + " 台斤";
   $("stickyTotal").textContent = money(c.total);
   document.querySelectorAll("#amountChips button").forEach((b) => {
     const v = parseInt(b.dataset.v, 10);
@@ -150,7 +152,7 @@ function showTicket(o, mine) {
     '<div class="ticket-head"><div class="t1">台灣鯛預訂單</div>' +
     '<div class="t2">27171.tw（愛吃魚吃魚）・到場付現</div></div><dl>' +
     row("電話", o.phone) + row("規格", o.size) +
-    row("代宰", o.slaughter + (o.slaughter === "不代宰" ? "" : "（未宰殺前重量計）")) +
+    row("代工處理", dispSlaughter(o.slaughter) + (o.slaughter === "不代宰" ? "" : "（處理前重量計）")) +
     row("數量", "約 " + jin1(o.jin) + " 台斤") +
     row("取貨", o.pickup) +
     row("取貨地點", "新屋區興華路一段117巷67號") +
@@ -158,7 +160,7 @@ function showTicket(o, mine) {
     '<div class="cum" style="font-size:19px;text-align:center;padding:10px">您目前預訂總數：約 <b>' + jin1(totalJin) + " 台斤</b>，合計 <b>" +
         money(totalAmt) + "</b>（共 " + mine.length + " 筆）</div>" +
     '<div style="margin-top:10px"><b>您所有預訂的單子：</b>' +
-    mine.map((x, i) => '<div style="border-top:1px dashed #ccc;padding:8px 2px">第 ' + (i + 1) + ' 筆：' + x.size + '・' + x.slaughter + '，約 ' + jin1(x.jin) + ' 台斤，' + money(x.amount) + '<br>取貨：' + x.pickup + '</div>').join("") +
+    mine.map((x, i) => '<div style="border-top:1px dashed #ccc;padding:8px 2px">第 ' + (i + 1) + ' 筆：' + x.size + '・' + dispSlaughter(x.slaughter) + '，約 ' + jin1(x.jin) + ' 台斤，' + money(x.amount) + '<br>取貨：' + x.pickup + '</div>').join("") +
     "</div>" +
     '<div style="text-align:center;padding:6px;font-weight:bold">請截圖保存，取貨時給老闆看</div>' +
     '<div style="background:#fff7e0;border:2px dashed #e8a90c;border-radius:12px;text-align:center;padding:12px;margin-top:10px;font-weight:bold;color:#5c4300">' +
@@ -182,7 +184,7 @@ async function queryOrders() {
     const totalAmt = mine.reduce((a, x) => a + (x.amount || 0), 0);
     box.innerHTML = mine.map((o) =>
       '<div class="summary"><dl>' +
-      row("規格／代宰", o.size + "・" + o.slaughter) +
+      row("規格／處理", o.size + "・" + dispSlaughter(o.slaughter)) +
       row("數量", "約 " + jin1(o.jin) + " 台斤") +
       row("取貨", o.pickup) +
       row("金額", money(o.amount)) + "</dl>" +
@@ -211,7 +213,7 @@ $("copyBtn").addEventListener("click", async () => {
   if (!lastOrder) return;
   const o = lastOrder;
   const text = "台灣鯛預訂單（27171.tw 愛吃魚吃魚）\n電話：" + o.phone +
-    "\n規格：" + o.size + "・" + o.slaughter + "\n數量：約 " + jin1(o.jin) +
+    "\n規格：" + o.size + "・" + dispSlaughter(o.slaughter) + "\n數量：約 " + jin1(o.jin) +
     " 台斤，合計 " + money(o.amount) + "\n取貨：" + o.pickup +
     "，新屋區興華路一段117巷67號，到場付現" +
     "\n⭐ 請加入最愛／加到手機主畫面，防止遺失連結，取貨地點與地圖都在連結裡：" +

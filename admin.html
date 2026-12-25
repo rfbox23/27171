@@ -59,23 +59,23 @@
     </section>
 
     <section class="card">
-      <h2>代宰數量（以未宰殺前重量計）</h2>
+      <h2>代工處理數量（以處理前重量計）</h2>
       <div class="big">
-        <div class="stat"><b id="slTotalJin">0</b><span>代宰總斤數</span></div>
+        <div class="stat"><b id="slTotalJin">0</b><span>代工處理總斤數</span></div>
         <div class="stat"><b id="sl2Jin">0</b><span>二去斤數</span></div>
         <div class="stat"><b id="sl3Jin">0</b><span>三去斤數</span></div>
-        <div class="stat"><b id="slNoneJin">0</b><span>不代宰斤數</span></div>
+        <div class="stat"><b id="slNoneJin">0</b><span>不用處理斤數</span></div>
       </div>
       <table>
-        <tr><th>代宰方式</th><th>筆數</th><th>斤數</th></tr>
+        <tr><th>處理方式</th><th>筆數</th><th>斤數</th></tr>
         <tr><td>二去（去鰓去肚）</td><td id="sl2Count">0</td><td id="sl2Jin2">0</td></tr>
         <tr><td>三去（去鱗去鰓去肚）</td><td id="sl3Count">0</td><td id="sl3Jin2">0</td></tr>
-        <tr><td>不代宰</td><td id="slNoneCount">0</td><td id="slNoneJin2">0</td></tr>
+        <tr><td>不用處理</td><td id="slNoneCount">0</td><td id="slNoneJin2">0</td></tr>
       </table>
     </section>
 
     <section class="card">
-      <h2>規格 × 代宰備貨表（斤數／筆數）</h2>
+      <h2>規格 × 代工處理備貨表（斤數／筆數）</h2>
       <div class="big">
         <div class="stat"><b id="szAnyJin">0</b><span>1 斤以上不限大小（台斤）</span></div>
         <div class="stat"><b id="sz12Jin">0</b><span>1–2 斤（台斤）</span></div>
@@ -87,7 +87,7 @@
       <p id="confirmSummary"></p>
       <div class="table-wrap">
       <table>
-        <thead><tr><th>姓名</th><th>電話（點了直接撥）</th><th>購買規格</th><th>要不要代宰</th><th>電話確認</th></tr></thead>
+        <thead><tr><th>姓名</th><th>電話（點了直接撥）</th><th>購買規格</th><th>要不要代工處理</th><th>電話確認</th></tr></thead>
         <tbody id="confirmTable"></tbody>
       </table>
       </div>
@@ -96,7 +96,7 @@
 
     <section class="card">
       <h2>依取貨時間統計（備貨表）</h2>
-      <table><thead><tr><th>取貨時間</th><th>筆數</th><th>總斤數</th><th>代宰斤數</th><th>金額</th></tr></thead>
+      <table><thead><tr><th>取貨時間</th><th>筆數</th><th>總斤數</th><th>代工處理斤數</th><th>金額</th></tr></thead>
       <tbody id="pickupTable"></tbody></table>
       <p><button class="ghost" id="copyStatsBtn">複製備貨統計</button> <span id="copyHint"></span></p>
     </section>
@@ -109,7 +109,7 @@
 
     <section class="card">
       <h2>訂單明細</h2>
-      <table><thead><tr><th>電話</th><th>規格／代宰</th><th>斤數</th><th>金額</th><th>取貨</th><th>狀態</th><th>操作</th></tr></thead>
+      <table><thead><tr><th>電話</th><th>規格／處理</th><th>斤數</th><th>金額</th><th>取貨</th><th>狀態</th><th>操作</th></tr></thead>
       <tbody id="orderTable"></tbody></table>
     </section>
 
@@ -118,7 +118,7 @@
       <label>本週代號 weekId（換週時改這個，舊週訂單會保留）<input id="setWeekId"></label>
       <label>結單時間<input id="setDeadline" type="datetime-local"></label>
       <label>每台斤價格<input id="setPrice" type="number"></label>
-      <label>代宰每台斤加價<input id="setFee" type="number"></label>
+      <label>代工處理每台斤加價<input id="setFee" type="number"></label>
       <label>取貨時間 1<input id="setPickup1"></label>
       <label>取貨時間 2<input id="setPickup2"></label>
       <button id="saveSettingsBtn">儲存設定</button> <span id="settingsHint"></span>
@@ -134,6 +134,6 @@
 </div>
 
 <script src="firebase-config.js"></script>
-<script type="module" src="admin.js?v=5"></script>
+<script type="module" src="admin.js?v=6"></script>
 </body>
 </html>

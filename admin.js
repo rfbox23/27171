@@ -1,4 +1,4 @@
-// 老闆後台：Firebase Auth 登入後才看得到本週訂單量與代宰數量。
+// 老闆後台：Firebase Auth 登入後才看得到本週訂單量與代工處理數量。
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -77,7 +77,7 @@ function renderStats() {
   $("stAmount").textContent = money(sum(list, (o) => o.amount || 0));
   $("stCustomers").textContent = new Set(list.map((o) => o.phone)).size;
 
-  // 代宰數量
+  // 代工處理數量
   const bySlaughter = (name) => list.filter((o) => o.slaughter === name);
   const s2 = bySlaughter("二去"), s3 = bySlaughter("三去"), sn = bySlaughter("不代宰");
   const j = (arr) => jin1(sum(arr, (o) => o.jin || 0));
@@ -112,7 +112,7 @@ function renderStats() {
       const a = arr.filter((o) => o.slaughter === sl);
       return '<td class="tot">' + jin1(sum(a, (o) => o.jin || 0)) + " 斤／" + a.length + " 筆</td>";
     }).join("") + '<td class="tot">' + jin1(sum(arr, (o) => o.jin || 0)) + " 斤／" + arr.length + " 筆</td></tr>";
-    return "<h3>" + esc(title) + '</h3><table class="matrix"><tr><th>規格</th><th>不代宰</th><th>二去</th><th>三去</th><th>小計</th></tr>' +
+    return "<h3>" + esc(title) + '</h3><table class="matrix"><tr><th>規格</th><th>不用處理</th><th>二去</th><th>三去</th><th>小計</th></tr>' +
       rows + totRow + "</table>";
   };
   const pickupNames = [...new Set(list.map((o) => o.pickup))].sort();
@@ -146,7 +146,7 @@ function renderStats() {
   const statusText = { pending: "待取貨", picked: "已取貨", noshow: "失約", cancelled: "已取消" };
   $("orderTable").innerHTML = orders.map((o) =>
     '<tr><td><a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + "</a>" + (o.name ? "<br>" + esc(o.name) : "") + "</td><td>" +
-    esc(o.size) + "・" + esc(o.slaughter) + "</td><td>" + jin1(o.jin || 0) +
+    esc(o.size) + "・" + esc(o.slaughter === "不代宰" ? "不用處理" : o.slaughter) + "</td><td>" + jin1(o.jin || 0) +
     "</td><td>" + money(o.amount || 0) + "</td><td>" + esc(o.pickup) + "</td><td>" +
     (statusText[o.status] || o.status) + '</td><td class="row-btns">' +
     '<button class="small" data-act="picked" data-id="' + o.id + '">已取貨</button>' +
@@ -216,7 +216,7 @@ function renderConfirmTable() {
           "（" + r.items.length + " 筆）</b>" : "");
     const slaughterLines = r.items.map((o) =>
       '<span class="spec-line">' +
-      (o.slaughter === "不代宰" ? "不代宰" : "<b>要代宰（" + esc(o.slaughter) + "）</b>") +
+      (o.slaughter === "不代宰" ? "不用處理" : "<b>要代工處理（" + esc(o.slaughter) + "）</b>") +
       "</span>").join("<br>");
     const cls = r.confirmStatus === "confirmed" ? "confirmed"
       : r.confirmStatus === "not_coming" ? "not-coming"
@@ -307,7 +307,7 @@ $("copyStatsBtn").addEventListener("click", async () => {
   const text = "本週備貨統計（" + SETTINGS.weekId + "）\n" +
     "訂單 " + list.length + " 筆，總共約 " + jin1(sum(list, (o) => o.jin || 0)) +
     " 台斤，總金額 " + money(sum(list, (o) => o.amount || 0)) + "\n" +
-    "代宰總共約 " + jin1(sum(s2.concat(s3), (o) => o.jin || 0)) + " 台斤" +
+    "代工處理總共約 " + jin1(sum(s2.concat(s3), (o) => o.jin || 0)) + " 台斤" +
     "（二去 " + jin1(sum(s2, (o) => o.jin || 0)) + " 斤／" + s2.length + " 筆，" +
     "三去 " + jin1(sum(s3, (o) => o.jin || 0)) + " 斤／" + s3.length + " 筆）\n" +
     ["1 斤以上不限大小", "1–2 斤", "2 斤以上"].map((name) => {
