@@ -20,7 +20,7 @@ service cloud.firestore {
         request.resource.data.phone is string
         && request.resource.data.phone.matches('^09[0-9]{8}$')
         && request.resource.data.amount is number
-        && request.resource.data.amount >= 300
+        && request.resource.data.amount >= 500
         && request.resource.data.jin is number
         && request.resource.data.jin > 0
         && request.resource.data.slaughter in ['不代宰', '二去', '三去']

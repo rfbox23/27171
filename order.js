@@ -58,8 +58,8 @@ function render() {
   $("convertSub").textContent = c.slaughter === "不代宰"
     ? "每台斤 $" + SETTINGS.pricePerJin
     : "含代工處理（每台斤 $" + SETTINGS.pricePerJin + " + 代工費 $" + SETTINGS.slaughterFeePerJin + "，以處理前重量計）";
-  $("minHint").innerHTML = c.total < 300
-    ? '<span class="warn">最少訂 $300，請再加一點。</span>' : "";
+  $("minHint").innerHTML = c.total < 500
+    ? '<span class="warn">最少訂 $500，請再加一點。</span>' : "";
   $("sumFishLabel").textContent = "魚款（約 " + jin1(c.jin) + " 台斤）";
   $("sumFish").textContent = money(c.fish);
   $("sumFeeRow").style.display = c.slaughter === "不代宰" ? "none" : "";
@@ -80,7 +80,7 @@ function render() {
 }
 
 function buildChips() {
-  $("amountChips").innerHTML = [300, 500, 1000, 2000, 3000]
+  $("amountChips").innerHTML = [500, 1000, 1500, 2000, 3000]
     .map((v) => '<button type="button" data-v="' + v + '"></button>').join("");
   document.querySelectorAll("#amountChips button").forEach((b) => {
     b.addEventListener("click", () => { $("amountInput").value = b.dataset.v; render(); });
@@ -94,7 +94,7 @@ let lastOrder = null;
 
 async function submit() {
   const c = calc();
-  if (c.total < 300) { alert("最少訂 $300。"); return; }
+  if (c.total < 500) { alert("最少訂 $500。"); return; }
   if (Date.now() > new Date(SETTINGS.deadline).getTime()) { alert("已結單。"); return; }
   const phone = normPhone($("phoneInput").value);
   if (!validPhone(phone)) { $("phoneError").classList.add("show"); $("phoneInput").focus(); return; }
@@ -230,7 +230,7 @@ document.querySelectorAll('input[name="size"],input[name="slaughter"],input[name
   .forEach((el) => el.addEventListener("change", render));
 $("amountInput").addEventListener("input", render);
 $("amtMinus").addEventListener("click", () => {
-  $("amountInput").value = Math.max(300, amount() - 100); render();
+  $("amountInput").value = Math.max(500, amount() - 100); render();
 });
 $("amtPlus").addEventListener("click", () => {
   $("amountInput").value = amount() + 100; render();
