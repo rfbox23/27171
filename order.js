@@ -11,13 +11,13 @@ const jin1 = (n) => (Math.round(n * 10) / 10).toString();
 
 // 本週預設設定（老闆在後台改了 settings/current 後會自動套用）
 let SETTINGS = {
-  weekId: "2026-12-24",          // 本週代號（取貨週）
+  weekId: "2026-12-30",          // 本週代號（取貨週）
   pricePerJin: 35,               // 每台斤價格
   slaughterFeePerJin: 10,        // 舊版單一加價（相容用，視為二去）
   fee2: 10,                      // 代工費：二去每台斤
   fee3: 15,                      // 代工費：三去每台斤
-  deadline: "2026-12-23T23:59:59+08:00", // 結單時間
-  pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
+  deadline: "2026-12-29T20:00:00+08:00", // 結單時間
+  pickupOptions: ["12月30日（週三）17:00"]
 };
 
 let db = null;

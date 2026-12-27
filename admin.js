@@ -15,9 +15,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 let SETTINGS = {
-  weekId: "2026-12-24", pricePerJin: 35, slaughterFeePerJin: 10, fee2: 10, fee3: 15,
-  deadline: "2026-12-23T23:59:59+08:00",
-  pickupOptions: ["12月24日（週四）17:00", "12月25日（週五）14:00"]
+  weekId: "2026-12-30", pricePerJin: 35, slaughterFeePerJin: 10, fee2: 10, fee3: 15,
+  deadline: "2026-12-29T20:00:00+08:00",
+  pickupOptions: ["12月30日（週三）17:00"]
 };
 let orders = [];
 let selectedConfirmPickup = ""; // 顧客確認表目前顯示的取貨時段（預設第一個時段）
