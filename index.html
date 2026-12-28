@@ -356,13 +356,13 @@ footer{color:var(--muted);text-align:center;font-size:.92rem;padding:6px 16px 26
 
       <div class="field">
         <label for="phoneInput">手機號碼 <small>（必填，取貨與查詢訂單用）</small></label>
-        <input id="phoneInput" type="tel" inputmode="tel" autocomplete="tel"
+        <input id="phoneInput" name="tel" type="tel" inputmode="tel" autocomplete="tel"
                placeholder="例如 0912-345-678" maxlength="16">
         <p class="error" id="phoneError">請填正確的手機號碼（09 開頭共 10 碼）。</p>
       </div>
       <div class="field">
         <label for="nameInput">稱呼 <small>（選填，例如：王先生）</small></label>
-        <input id="nameInput" type="text" autocomplete="name" placeholder="怎麼稱呼您" maxlength="20">
+        <input id="nameInput" name="name" type="text" autocomplete="name" placeholder="怎麼稱呼您" maxlength="20">
       </div>
 
       <div class="summary" aria-live="polite">
@@ -404,7 +404,7 @@ footer{color:var(--muted);text-align:center;font-size:.92rem;padding:6px 16px 26
     <h2 class="sec-title">查詢訂單／加購／刪除訂單</h2>
     <p class="sec-note">用訂購時的手機號碼查詢您的訂單紀錄；想多買，按「加購」再填一次；想修改或取消，結單前查詢後按該筆訂單的「刪除這筆訂單」，輸入該筆金額確認即可自行刪除，再重新預訂；已結單後如需取消，請加入 LINE 群組告訴我們。</p>
     <div class="query-row">
-      <input id="queryPhone" type="tel" inputmode="tel" placeholder="輸入訂購時的手機號碼" maxlength="16" aria-label="查詢用手機號碼">
+      <input id="queryPhone" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="輸入訂購時的手機號碼" maxlength="16" aria-label="查詢用手機號碼">
       <button type="button" id="queryBtn">查詢</button>
     </div>
     <div id="queryResult"></div>
@@ -450,6 +450,6 @@ footer{color:var(--muted);text-align:center;font-size:.92rem;padding:6px 16px 26
 </div>
 
 <script src="firebase-config.js"></script>
-<script type="module" src="order.js?v=14"></script>
+<script type="module" src="order.js?v=15"></script>
 </body>
 </html>

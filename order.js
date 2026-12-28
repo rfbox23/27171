@@ -96,6 +96,22 @@ function buildChips() {
 const normPhone = (s) => (s || "").replace(/\D/g, "");
 const validPhone = (s) => /^09\d{8}$/.test(normPhone(s));
 
+// 網站抓不到手機本機號碼（瀏覽器不開放）；客人第一次填過後，
+// 記在客人自己手機的瀏覽器裡，下次打開自動帶入，不用重打。
+const REMEMBER_KEY = "27171-customer";
+function rememberCustomer(phone, name) {
+  try { localStorage.setItem(REMEMBER_KEY, JSON.stringify({ phone, name: name || "" })); } catch (e) {}
+}
+function prefillCustomer() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REMEMBER_KEY) || "null");
+    if (!saved || !validPhone(saved.phone)) return;
+    if (!$("phoneInput").value) $("phoneInput").value = saved.phone;
+    if (!$("queryPhone").value) $("queryPhone").value = saved.phone;
+    if (saved.name && !$("nameInput").value) $("nameInput").value = saved.name;
+  } catch (e) {}
+}
+
 let lastOrder = null;
 
 async function submit() {
@@ -131,6 +147,7 @@ async function submit() {
       createdAt: serverTimestamp()
     };
     const ref = await addDoc(collection(db, "orders"), order);
+    rememberCustomer(phone, order.name);
     order.id = ref.id;
     lastOrder = order;
     const mine = await fetchMyOrders(phone);
@@ -185,6 +202,7 @@ async function queryOrders() {
   box.innerHTML = "<p>查詢中…</p>";
   try {
     const mine = await fetchMyOrders(phone);
+    rememberCustomer(phone, $("nameInput").value.trim());
     if (!mine.length) { box.innerHTML = "<p>本週沒有這個電話的訂單。</p>"; return; }
     const totalJin = mine.reduce((a, x) => a + (x.jin || 0), 0);
     const totalAmt = mine.reduce((a, x) => a + (x.amount || 0), 0);
@@ -343,5 +361,6 @@ if (window.matchMedia("(display-mode: standalone)").matches || navigator.standal
 }
 
 buildChips();
+prefillCustomer();
 render();
 loadSettings().then(render);
