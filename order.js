@@ -112,6 +112,21 @@ function prefillCustomer() {
   } catch (e) {}
 }
 
+// 客人第一次把電話打完整（09 開頭 10 碼）就立刻存，不用等送出訂單；
+// 訂購欄與查詢欄互相同步，下次打開自動帶入。
+function savePhoneOnInput(sourceId, otherId) {
+  const phone = normPhone($(sourceId).value);
+  if (!validPhone(phone)) return;
+  rememberCustomer(phone, $("nameInput").value.trim());
+  if (!$(otherId).value) $(otherId).value = phone;
+}
+$("phoneInput").addEventListener("input", () => savePhoneOnInput("phoneInput", "queryPhone"));
+$("queryPhone").addEventListener("input", () => savePhoneOnInput("queryPhone", "phoneInput"));
+$("nameInput").addEventListener("input", () => {
+  const phone = normPhone($("phoneInput").value);
+  if (validPhone(phone)) rememberCustomer(phone, $("nameInput").value.trim());
+});
+
 let lastOrder = null;
 
 async function submit() {
