@@ -1,7 +1,8 @@
 // 經銷商預定頁：選名字＋四碼登入（背後 Firebase Auth），看行程/天氣/預測、下單、看自己的訂單。
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, addDoc,
@@ -42,10 +43,19 @@ let me = null; // {name,email}
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
+// 登入記住：明確用 local persistence，下次打開不用再登入或選名字
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+const REMEMBER_KEY = "27171-dealer-id";
 const db = getFirestore(app);
 
 $("dealerName").innerHTML = DEALERS.map(([n, id]) =>
   `<option value="${id}">${esc(n)}</option>`).join("");
+// Auth 失效時預選上次記住的名字，只需輸四碼
+try {
+  const remembered = localStorage.getItem(REMEMBER_KEY);
+  if (remembered && DEALERS.some(([, id]) => id === remembered))
+    $("dealerName").value = remembered;
+} catch (e) {}
 // 下單區：每種魚一張卡，雙頭區間條選單尾大小，+/- 以 100 斤調整訂購量（0–2000）
 const fishState = FISH.map((f) => ({ lo: f.min, hi: f.max, jin: 0 }));
 $("fishList").innerHTML = FISH.map((f, i) =>
@@ -91,12 +101,17 @@ $("loginBtn").addEventListener("click", async () => {
   const pin = $("pin").value.trim();
   if (!/^\d{4}$/.test(pin)) { $("loginErr").textContent = "請輸入四碼數字密碼。"; return; }
   try {
+    await setPersistence(auth, browserLocalPersistence);
     await signInWithEmailAndPassword(auth, id + "@27171.tw", "27171-" + pin);
+    try { localStorage.setItem(REMEMBER_KEY, id); } catch (e) {}
   } catch (e) {
     $("loginErr").textContent = "登入失敗，名字或四碼密碼不對，請再試一次。";
   }
 });
-$("logoutBtn").addEventListener("click", () => signOut(auth));
+$("logoutBtn").addEventListener("click", async () => {
+  try { localStorage.removeItem(REMEMBER_KEY); } catch (e) {}
+  await signOut(auth);
+});
 $("refreshBtn").addEventListener("click", loadAll);
 document.querySelectorAll(".loc-btn").forEach((b) =>
   b.addEventListener("click", () => { curLoc = b.dataset.loc; loadWeather(); }));
@@ -104,6 +119,8 @@ document.querySelectorAll(".loc-btn").forEach((b) =>
 onAuthStateChanged(auth, async (user) => {
   const found = user && DEALERS.find(([, id]) => user.email === id + "@27171.tw");
   me = found ? { name: found[0], email: user.email } : null;
+  if (found) { try { localStorage.setItem(REMEMBER_KEY, found[1]); } catch (e) {} }
+  $("loadingCard").classList.add("hidden");
   $("loginCard").classList.toggle("hidden", !!me);
   $("dealerArea").classList.toggle("hidden", !me);
   if (user && !me) { $("loginErr").textContent = "這個帳號不是經銷商帳號。"; await signOut(auth); return; }

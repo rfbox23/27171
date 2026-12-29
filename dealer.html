@@ -46,7 +46,9 @@
 <div class="wrap">
   <h1>經銷商預定｜豐源水產行</h1>
 
-  <section class="card" id="loginCard">
+  <section class="card" id="loadingCard"><h2>載入中…</h2></section>
+
+  <section class="card hidden" id="loginCard">
     <h2>經銷商登入</h2>
     <label>選擇您的名字<select id="dealerName"></select></label>
     <label>四碼密碼<input id="pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"></label>
@@ -56,7 +58,7 @@
   </section>
 
   <div id="dealerArea" class="hidden">
-    <p><span id="who"></span> <button class="ghost small" id="logoutBtn">登出</button>
+    <p><span id="who"></span> <button class="ghost small" id="logoutBtn">登出／換帳號</button>
        <button class="ghost small" id="refreshBtn">重新整理</button></p>
 
     <section class="card">
@@ -105,6 +107,6 @@
 </div>
 
 <script src="firebase-config.js"></script>
-<script type="module" src="dealer.js?v=2"></script>
+<script type="module" src="dealer.js?v=3"></script>
 </body>
 </html>
