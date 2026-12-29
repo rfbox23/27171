@@ -59,12 +59,19 @@ async function loadOrders() {
     tb.querySelectorAll("button[data-act]").forEach((b) =>
       b.addEventListener("click", async () => {
         if (b.dataset.act === "delete") {
-          if (!confirm("確定刪除這筆訂單？")) return;
-          await deleteDoc(doc(db, "dealerOrders", b.dataset.id));
-        } else {
-          await updateDoc(doc(db, "dealerOrders", b.dataset.id),
-            { status: b.dataset.act === "confirm" ? "confirmed" : "cancelled" });
+          // 頁面內兩段式確認（不用 confirm()，雲端瀏覽器會自動取消）
+          const cell = b.parentElement;
+          cell.innerHTML = `確定刪除？ <button class="small red" data-del-yes>是，刪除</button> ` +
+            `<button class="small ghost" data-del-no>取消</button>`;
+          cell.querySelector("[data-del-yes]").addEventListener("click", async () => {
+            await deleteDoc(doc(db, "dealerOrders", b.dataset.id));
+            await loadOrders();
+          });
+          cell.querySelector("[data-del-no]").addEventListener("click", loadOrders);
+          return;
         }
+        await updateDoc(doc(db, "dealerOrders", b.dataset.id),
+          { status: b.dataset.act === "confirm" ? "confirmed" : "cancelled" });
         await loadOrders();
       }));
   } catch (e) {
