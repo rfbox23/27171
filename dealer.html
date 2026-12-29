@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>經銷商預定｜豐源水產行</title>
+<style>
+  body{font-family:"Noto Sans TC",system-ui,sans-serif;margin:0;background:#eef6f4;color:#12312e;font-size:18px}
+  .wrap{max-width:860px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid #d3e2de;border-radius:16px;padding:18px;margin:14px 0}
+  h1{font-size:1.6rem} h2{font-size:1.25rem;margin:.2em 0 .6em}
+  input,select,textarea{font:inherit;padding:14px;border:2px solid #b9d2cc;border-radius:12px;width:100%;box-sizing:border-box;margin:6px 0 14px}
+  button{font:inherit;font-weight:900;border:0;border-radius:12px;padding:14px 20px;background:#0b5f56;color:#fff;cursor:pointer;min-height:56px}
+  button.ghost{background:#fff;color:#0b5f56;border:2px solid #0b5f56}
+  button.small{padding:8px 14px;min-height:44px;font-size:.95rem}
+  .hidden{display:none} .warn{color:#c62f1d;font-weight:700} .muted{color:#5a726d;font-size:.95rem}
+  table{width:100%;border-collapse:collapse} th,td{border-bottom:1px solid #d3e2de;padding:10px 6px;text-align:left;vertical-align:top}
+  .table-wrap{overflow-x:auto}
+  .tag{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:900}
+  .ok{background:#e5f6ec;color:#146c2e}.less{background:#fff6d8;color:#8a6d00}.cancel{background:#fdecea;color:#8a1f14}
+  .pending{background:#fff6d8;color:#8a6d00}.confirmed{background:#e5f6ec;color:#146c2e}.cancelled{background:#fdecea;color:#8a1f14}
+  .spec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+  .spec-row{display:flex;align-items:center;gap:8px;border:1px solid #d3e2de;border-radius:12px;padding:8px 10px}
+  .spec-row label{flex:1;font-weight:700}
+  .spec-row input{width:96px;margin:0;padding:10px;text-align:center}
+  .pin{font-size:2rem;letter-spacing:.5em;text-align:center}
+  .level{font-weight:900;color:#c62f1d;font-size:1.2rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>經銷商預定｜豐源水產行</h1>
+
+  <section class="card" id="loginCard">
+    <h2>經銷商登入</h2>
+    <label>選擇您的名字<select id="dealerName"></select></label>
+    <label>四碼密碼<input id="pin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••"></label>
+    <button id="loginBtn" style="width:100%">登入</button>
+    <p class="warn" id="loginErr"></p>
+    <p class="muted">密碼忘了請打電話給老闆。</p>
+  </section>
+
+  <div id="dealerArea" class="hidden">
+    <p><span id="who"></span> <button class="ghost small" id="logoutBtn">登出</button>
+       <button class="ghost small" id="refreshBtn">重新整理</button></p>
+
+    <section class="card">
+      <h2>本週工作行程</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>日期</th><th>池號</th><th>供應狀態</th><th>備註</th></tr></thead>
+        <tbody id="scheduleTable"></tbody>
+      </table></div>
+      <p class="muted">捕魚有時會有狀況，供應狀態會即時更新，請下單前先看這裡。</p>
+    </section>
+
+    <section class="card">
+      <h2>天氣與漁獲預測（清晨 6–9 點）</h2>
+      <p>
+        <button class="ghost small loc-btn" data-loc="xinwu">新屋</button>
+        <button class="ghost small loc-btn" data-loc="hukou">湖口</button>
+        <span id="weatherNow" class="muted"></span>
+      </p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>日期</th><th>清晨氣溫</th><th>風</th><th>降雨</th><th>預估等級</th></tr></thead>
+        <tbody id="forecastTable"></tbody>
+      </table></div>
+      <p class="muted">等級 1 極少～5 大爆量，依天氣規則推估的區間，歷史樣本還少，不保證命中，實際以當天捕獲為準。</p>
+    </section>
+
+    <section class="card">
+      <h2>下單預定</h2>
+      <p class="muted">填需要的魚種規格與斤數（台斤），不用填的留空。價格老闆會再跟您確認。</p>
+      <div class="spec-grid" id="specGrid"></div>
+      <label>希望日期<input id="wantDate" type="date"></label>
+      <label>備註<textarea id="note" rows="2" placeholder="例如：早上來載、要大尾一點"></textarea></label>
+      <button id="submitBtn" style="width:100%">送出預定</button>
+      <p class="warn" id="submitErr"></p>
+      <p id="submitOk" style="color:#146c2e;font-weight:900"></p>
+    </section>
+
+    <section class="card">
+      <h2>我的訂單</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>希望日期</th><th>魚種規格／斤數</th><th>備註</th><th>狀態</th></tr></thead>
+        <tbody id="myOrders"></tbody>
+      </table></div>
+    </section>
+  </div>
+</div>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="dealer.js?v=1"></script>
+</body>
+</html>

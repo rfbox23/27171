@@ -41,7 +41,24 @@ service cloud.firestore {
       allow create, update, delete: if isOwner();
     }
 
+    // 經銷商訂單：經銷商登入後只能新增與讀取自己的訂單（dealerEmail 必須是自己的 email）；
+    // 只有老闆可讀全部、確認/取消、刪除。經銷商不可改刪、看不到別家。
+    match /dealerOrders/{orderId} {
+      allow create: if request.auth != null
+        && request.resource.data.dealerEmail == request.auth.token.email
+        && request.resource.data.status == 'pending'
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.totalJin is number
+        && request.resource.data.totalJin > 0
+        && request.resource.data.wantDate is string;
+      allow get, list: if isOwner()
+        || (request.auth != null && resource.data.dealerEmail == request.auth.token.email);
+      allow update, delete: if isOwner();
+    }
+
     // 本週設定：客人可讀（價格、結單、取貨時間），只有老闆可改。
+    // 經銷商行程 settings/dealerSchedule 也在這裡：登入的經銷商可讀、只有老闆可寫。
     match /settings/{docId} {
       allow read: if true;
       allow write: if isOwner();
