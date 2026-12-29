@@ -11,6 +11,12 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+const fmtNum = (n) => (Number.isInteger(n) ? String(n) : String(n));
+// 訂單項目顯示（新格式 fish/sizeMin/sizeMax，舊格式 spec 相容）
+const itemText = (x) => x.fish
+  ? `${esc(x.fish)} ${fmtNum(x.sizeMin)}–${fmtNum(x.sizeMax)} ${esc(x.sizeUnit || "斤")}／${x.jin} 斤`
+  : `${esc(x.spec || "")} ${x.jin} 斤`;
+
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -48,7 +54,7 @@ async function loadOrders() {
     $("orderSummary").textContent = `共 ${rows.length} 筆，待確認 ${pending} 筆。`;
     tb.innerHTML = rows.length ? rows.map((o) => {
       const [label, cls] = OSTATUS[o.status] || OSTATUS.pending;
-      const items = (o.items || []).map((x) => `${esc(x.spec)} ${x.jin}`).join("、");
+      const items = (o.items || []).map(itemText).join("、");
       return `<tr><td>${esc(o.wantDate || "")}</td><td><b>${esc(o.dealerName || "")}</b></td>` +
         `<td>${items}</td><td>${o.totalJin || ""}</td><td>${esc(o.note || "")}</td>` +
         `<td><span class="tag ${cls}">${label}</span></td>` +

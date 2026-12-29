@@ -21,9 +21,20 @@ const DEALERS = [
   ["鍾榮丰","dealer17"],["鍾永勝","dealer18"],["阿福","dealer19"],["黃永安","dealer20"],
   ["黃永輝","dealer21"]
 ];
-const SPECS = ["S1大上壽","S2上壽","S3中壽","S4下壽","S5外壽","S6下大","S7下小","殺肉壽",
-  "T大頭","T中頭","T小頭","C1上草","C2中草","C3小草","L1上鰡","L2中鰡","L3大鰡","L3小鰡",
-  "L鱸魚","D1大代","D2中代","D3上代","小代","J鯽魚","小鲫","L鳢","小魚","Y幼魚"];
+// 六種魚：單尾大小區間（斤，土鯽用兩）與刻度
+const FISH = [
+  { name: "吳郭魚", min: 0.5, max: 7, step: 0.5, unit: "斤" },
+  { name: "草魚", min: 1, max: 30, step: 1, unit: "斤" },
+  { name: "烏鰡", min: 1, max: 60, step: 1, unit: "斤" },
+  { name: "大頭", min: 1, max: 20, step: 1, unit: "斤" },
+  { name: "鯉魚", min: 0.5, max: 10, step: 0.5, unit: "斤" },
+  { name: "土鯽", min: 1, max: 20, step: 1, unit: "兩" }
+];
+const fmtNum = (n) => (Number.isInteger(n) ? String(n) : String(n));
+// 訂單項目顯示（新格式 fish/sizeMin/sizeMax，舊格式 spec 相容）
+const itemText = (x) => x.fish
+  ? `${esc(x.fish)} ${fmtNum(x.sizeMin)}–${fmtNum(x.sizeMax)} ${esc(x.sizeUnit || "斤")}／${x.jin} 斤`
+  : `${esc(x.spec || "")} ${x.jin} 斤`;
 const LOCS = { xinwu: { name: "新屋", lat: 24.97, lon: 121.07 },
                hukou: { name: "湖口", lat: 24.90, lon: 121.04 } };
 let curLoc = "xinwu";
@@ -35,10 +46,43 @@ const db = getFirestore(app);
 
 $("dealerName").innerHTML = DEALERS.map(([n, id]) =>
   `<option value="${id}">${esc(n)}</option>`).join("");
-$("specGrid").innerHTML = SPECS.map((s, i) =>
-  `<div class="spec-row"><label for="spec${i}">${esc(s)}</label>` +
-  `<input id="spec${i}" type="number" min="0" step="1" inputmode="numeric" placeholder="斤">` +
-  `<span>台斤</span></div>`).join("");
+// 下單區：每種魚一張卡，雙頭區間條選單尾大小，+/- 以 100 斤調整訂購量（0–2000）
+const fishState = FISH.map((f) => ({ lo: f.min, hi: f.max, jin: 0 }));
+$("fishList").innerHTML = FISH.map((f, i) =>
+  `<div class="fish-card" id="fishCard${i}">` +
+  `<div class="fish-head"><span class="fish-name">${esc(f.name)}</span>` +
+  `<span class="fish-size" id="fishSize${i}"></span></div>` +
+  `<div class="dual"><div class="track"></div><div class="fill" id="fill${i}"></div>` +
+  `<input type="range" id="lo${i}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.min}" aria-label="${esc(f.name)}最小">` +
+  `<input type="range" id="hi${i}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.max}" aria-label="${esc(f.name)}最大"></div>` +
+  `<div class="range-ends"><span>${fmtNum(f.min)} ${f.unit}</span><span>單尾大小</span><span>${fmtNum(f.max)} ${f.unit}</span></div>` +
+  `<div class="jin-row"><button type="button" class="ghost" id="jinMinus${i}">−</button>` +
+  `<div class="jin-val" id="jinVal${i}"></div>` +
+  `<button type="button" id="jinPlus${i}">+</button></div></div>`).join("");
+
+function renderFish(i) {
+  const f = FISH[i], s = fishState[i];
+  $("fishSize" + i).textContent = `${f.name} ${fmtNum(s.lo)}–${fmtNum(s.hi)} ${f.unit}`;
+  const pct = (v) => ((v - f.min) / (f.max - f.min)) * 100;
+  $("fill" + i).style.left = pct(s.lo) + "%";
+  $("fill" + i).style.width = (pct(s.hi) - pct(s.lo)) + "%";
+  $("jinVal" + i).innerHTML = s.jin > 0 ? `${s.jin} <small>斤</small>` : `0 <small>斤（不訂）</small>`;
+  $("fishCard" + i).classList.toggle("active", s.jin > 0);
+  const total = fishState.reduce((a, x) => a + x.jin, 0);
+  $("orderTotal").textContent = total > 0 ? `合計 ${total} 斤` : "";
+}
+FISH.forEach((f, i) => {
+  const s = fishState[i];
+  $("lo" + i).addEventListener("input", (e) => {
+    s.lo = Math.min(Number(e.target.value), s.hi); e.target.value = s.lo; renderFish(i);
+  });
+  $("hi" + i).addEventListener("input", (e) => {
+    s.hi = Math.max(Number(e.target.value), s.lo); e.target.value = s.hi; renderFish(i);
+  });
+  $("jinMinus" + i).addEventListener("click", () => { s.jin = Math.max(0, s.jin - 100); renderFish(i); });
+  $("jinPlus" + i).addEventListener("click", () => { s.jin = Math.min(2000, s.jin + 100); renderFish(i); });
+  renderFish(i);
+});
 $("wantDate").value = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
 
 $("loginBtn").addEventListener("click", async () => {
@@ -146,9 +190,10 @@ async function loadWeather() {
 
 $("submitBtn").addEventListener("click", async () => {
   $("submitErr").textContent = ""; $("submitOk").textContent = "";
-  const items = SPECS.map((s, i) => ({ spec: s, jin: Number($("spec" + i).value) || 0 }))
+  const items = FISH.map((f, i) => ({ fish: f.name, sizeMin: fishState[i].lo,
+      sizeMax: fishState[i].hi, sizeUnit: f.unit, jin: fishState[i].jin }))
     .filter((x) => x.jin > 0);
-  if (!items.length) { $("submitErr").textContent = "請至少填一種魚的斤數。"; return; }
+  if (!items.length) { $("submitErr").textContent = "請至少選一種魚並按 + 加斤數。"; return; }
   if (!$("wantDate").value) { $("submitErr").textContent = "請選希望日期。"; return; }
   $("submitBtn").disabled = true;
   try {
@@ -158,7 +203,8 @@ $("submitBtn").addEventListener("click", async () => {
       wantDate: $("wantDate").value, note: $("note").value.trim(),
       status: "pending", createdAt: serverTimestamp()
     });
-    SPECS.forEach((_, i) => { $("spec" + i).value = ""; });
+    FISH.forEach((f, i) => { fishState[i] = { lo: f.min, hi: f.max, jin: 0 };
+      $("lo" + i).value = f.min; $("hi" + i).value = f.max; renderFish(i); });
     $("note").value = "";
     $("submitOk").textContent = "預定已送出，老闆確認後狀態會變成「已確認」。";
     await loadMyOrders();
@@ -177,7 +223,7 @@ async function loadMyOrders() {
       .sort((a, b) => (b.wantDate || "").localeCompare(a.wantDate || ""));
     tb.innerHTML = rows.length ? rows.map((o) => {
       const [label, cls] = OSTATUS[o.status] || OSTATUS.pending;
-      const items = (o.items || []).map((x) => `${esc(x.spec)} ${x.jin} 斤`).join("、");
+      const items = (o.items || []).map(itemText).join("、");
       return `<tr><td>${esc(o.wantDate || "")}</td><td>${items}</td><td>${esc(o.note || "")}</td>` +
         `<td><span class="tag ${cls}">${label}</span></td></tr>`;
     }).join("") : `<tr><td colspan="4">還沒有訂單。</td></tr>`;
