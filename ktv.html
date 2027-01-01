@@ -66,6 +66,18 @@
   .favBtn.on { background:#e91e7c; border-color:#ff7ab8; }
   .cutBtn { font-size:20px; font-weight:800; padding:12px 14px; border-radius:12px;
     border:none; background:#ffb300; color:#3a2400; cursor:pointer; white-space:nowrap; }
+  .songRow .song > span { min-width:0; }
+  .song .name, .song .artist { overflow-wrap:anywhere; }
+  @media (max-width:760px) {
+    .song .add { display:none; }
+    .song .rank { min-width:30px; font-size:20px; }
+    .song .name { font-size:22px; }
+    .song .artist { font-size:17px; }
+    .cutBtn { font-size:17px; padding:10px 10px; }
+    .favBtn { font-size:21px; padding:8px 9px; }
+    .songRow { padding:6px 8px 6px 2px; }
+    .songRow .song { padding:6px 8px; gap:8px; }
+  }
   .song .rank { font-size:26px; font-weight:800; color:#ffb3d1; min-width:44px; text-align:center; }
   .song .name { font-size:27px; font-weight:700; line-height:1.25; }
   .song .artist { font-size:20px; color:#d8c8f5; }
