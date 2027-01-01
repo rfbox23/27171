@@ -967,7 +967,9 @@ var queue = loadJSON("ktv_queue", []);
 var counts = loadJSON("ktv_counts", {});
 var autoQueue = loadJSON("ktv_auto", true); /* 自動排歌：沒點歌時依喜好自動排 */
 var skipped = loadJSON("ktv_skipped", {});
-var favs = loadJSON("ktv_favs", {}); /* ❤️ 我的最愛 */ /* 刪掉自動排的歌＝不喜歡，之後少排 */
+var favs = loadJSON("ktv_favs", {}); /* ❤️ 我的最愛 */
+var brokenVids = loadJSON("ktv_broken", {}); /* 播不出來的影片 */
+var errorStreak = 0; /* 刪掉自動排的歌＝不喜歡，之後少排 */
 var prefMode = loadJSON("ktv_mode_v2", "guide"); /* acc=消人聲 guide=導唱，預設導唱 */
 if (prefMode !== "acc") prefMode = "guide";
 var currentIndex = -1;
@@ -1194,6 +1196,7 @@ $("tabs").addEventListener("click", function (e) {
 function autoScore(song, artistCount, langCount, chartKeys) {
   var key = songKey(song);
   var score = Math.random() * 6;
+  if (brokenVids[song.guideId] && (!song.videoId || brokenVids[song.videoId])) return -999;
   if (favs[key]) score += 60; /* ❤️ 最愛最優先自動排 */
   if (counts[key]) score += counts[key].n * 14; /* 常唱的歌優先 */
   song.artist.split(/[／&]/).forEach(function (a) {
@@ -1411,6 +1414,7 @@ function onYouTubeIframeAPIReady() {
       onStateChange: function (e) {
         if (e.data === YT.PlayerState.PLAYING) {
           isPlaying = true;
+          errorStreak = 0;
           $("playPauseBtn").textContent = "⏸ 暫停";
           requestWakeLock();
         } else if (e.data === YT.PlayerState.PAUSED) {
@@ -1421,8 +1425,32 @@ function onYouTubeIframeAPIReady() {
         }
       },
       onError: function () {
-        toast("這首播不出來，跳下一首");
-        playNext(true);
+        var song = queue[currentIndex];
+        if (song) {
+          var badId = songVideoId(song);
+          if (badId) { brokenVids[badId] = 1; saveJSON("ktv_broken", brokenVids); }
+          /* 先換另一個版本試試（導唱壞了換消人聲，反過來也一樣） */
+          var otherMode = song.mode === "guide" ? "acc" : "guide";
+          var otherId = otherMode === "guide" ? song.guideId : song.videoId;
+          if (otherId && !brokenVids[otherId] && !song._triedOther) {
+            song._triedOther = true;
+            song.mode = otherMode;
+            toast("〈" + song.name + "〉" + (otherMode === "guide" ? "消人聲" : "導唱") +
+              "版播不出來，自動換" + modeLabel(otherMode) + "版");
+            renderQueue(); renderModeBar(); updateNowPlaying();
+            if (playerReady && player.loadVideoById) player.loadVideoById(otherId);
+            return;
+          }
+        }
+        errorStreak++;
+        if (errorStreak >= 5) {
+          errorStreak = 0;
+          toast("連續幾首播不出來，先停一下，檢查網路後按播放");
+          stopPlayer();
+          return;
+        }
+        toast("〈" + (song ? song.name : "這首") + "〉播不出來，自動跳下一首");
+        setTimeout(function () { playNext(true); }, 1200);
       }
     }
   });
