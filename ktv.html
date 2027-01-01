@@ -57,6 +57,12 @@
     padding:16px 18px; margin-bottom:10px; border-radius:16px; border:2px solid #4a2d7a;
     background:#2a1450; color:#fff; cursor:pointer; }
   .song:active { background:#3d1e6e; }
+  .songRow { display:flex; gap:10px; align-items:stretch; }
+  .songRow .song { flex:1; }
+  .favBtn { font-size:30px; padding:0 18px; border-radius:16px; border:2px solid #6d4aa8;
+    background:#2a1450; color:#fff; cursor:pointer; min-width:76px; }
+  .favBtn.on { background:#e91e7c; border-color:#ff7ab8; }
+  .favBtn small { display:block; font-size:15px; font-weight:700; }
   .song .rank { font-size:26px; font-weight:800; color:#ffb3d1; min-width:44px; text-align:center; }
   .song .name { font-size:27px; font-weight:700; line-height:1.25; }
   .song .artist { font-size:20px; color:#d8c8f5; }
@@ -193,6 +199,7 @@
       <button class="tab" data-tab="twclassic">台語經典</button>
       <button class="tab" data-tab="cnclassic">國語經典</button>
       <button class="tab" data-tab="all">全部歌曲</button>
+      <button class="tab" data-tab="myfavs">❤️ 我的最愛</button>
       <button class="tab" data-tab="favorites">我常唱</button>
     </div>
     <div id="songList"></div>
@@ -920,7 +927,8 @@ var ARTIST_GROUPS = [
 var queue = loadJSON("ktv_queue", []);
 var counts = loadJSON("ktv_counts", {});
 var autoQueue = loadJSON("ktv_auto", true); /* 自動排歌：沒點歌時依喜好自動排 */
-var skipped = loadJSON("ktv_skipped", {}); /* 刪掉自動排的歌＝不喜歡，之後少排 */
+var skipped = loadJSON("ktv_skipped", {});
+var favs = loadJSON("ktv_favs", {}); /* ❤️ 我的最愛 */ /* 刪掉自動排的歌＝不喜歡，之後少排 */
 var prefMode = loadJSON("ktv_mode_v2", "guide"); /* acc=消人聲 guide=導唱，預設導唱 */
 if (prefMode !== "acc") prefMode = "guide";
 var currentIndex = -1;
@@ -1034,19 +1042,48 @@ function artistSongs(artist) {
     return s.artist.split(/[／&]/).indexOf(artist) >= 0;
   });
 }
+function isFav(song) { return !!favs[songKey(song)]; }
+function toggleFav(song) {
+  var key = songKey(song);
+  if (favs[key]) {
+    delete favs[key];
+    toast("已從最愛移除〈" + song.name + "〉");
+  } else {
+    favs[key] = {name: song.name, artist: song.artist || "", videoId: song.videoId,
+      guideId: song.guideId || null, lang: song.lang || "M"};
+    toast("❤️ 已加入最愛〈" + song.name + "〉，在「我的最愛」頁籤找得到");
+  }
+  saveJSON("ktv_favs", favs);
+  renderSongs();
+  renderQueue();
+}
+function myFavSongs() {
+  var byKey = {};
+  allSongs().forEach(function (s) { byKey[songKey(s)] = s; });
+  return Object.keys(favs).map(function (key) { return byKey[key] || favs[key]; });
+}
 function songButton(s, i, showRank) {
-  return '<button class="song" data-vid="' + esc(songKey(s)) + '">' +
+  var fav = isFav(s);
+  return '<div class="songRow"><button class="song" data-vid="' + esc(songKey(s)) + '">' +
     (showRank ? '<span class="rank">' + (i + 1) + '</span>' : '') +
     '<span><span class="name">' + esc(s.name) + '</span><br>' +
     '<span class="artist">' + esc(s.artist) + '</span></span>' +
     '<span class="add">＋點歌<small>' + (s.guideId && s.videoId ? "導唱／消人聲都有" : (s.guideId ? "只有導唱" : "只有消人聲")) +
-    '</small></span></button>';
+    '</small></span></button>' +
+    '<button class="favBtn' + (fav ? " on" : "") + '" data-fav="' + esc(songKey(s)) + '">' +
+    (fav ? "❤️" : "🤍") + '<small>' + (fav ? "已最愛" : "加入最愛") + '</small></button></div>';
 }
 function bindSongButtons(box, list) {
   Array.prototype.forEach.call(box.querySelectorAll(".song"), function (btn) {
     btn.addEventListener("click", function () {
       var song = list.filter(function (s) { return songKey(s) === btn.dataset.vid; })[0];
       if (song) addToQueue(song);
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".favBtn"), function (btn) {
+    btn.addEventListener("click", function () {
+      var song = list.filter(function (s) { return songKey(s) === btn.dataset.fav; })[0];
+      if (song) toggleFav(song);
     });
   });
 }
@@ -1081,13 +1118,16 @@ function renderSongs() {
     return;
   }
   var songs;
-  if (currentTab === "favorites") songs = favoriteSongs();
+  if (currentTab === "myfavs") songs = myFavSongs();
+  else if (currentTab === "favorites") songs = favoriteSongs();
   else if (currentTab === "all") songs = allSongs();
   else if (currentTab === "twclassic") songs = allSongs().filter(function (s) { return s.lang === "T"; });
   else if (currentTab === "cnclassic") songs = allSongs().filter(function (s) { return s.lang === "M"; });
   else songs = SONGS[currentTab];
   if (!songs.length) {
-    box.innerHTML = '<div class="empty">還沒有常唱的歌。<br>先去排行榜點幾首，唱過的會自己記在這裡。</div>';
+    box.innerHTML = currentTab === "myfavs"
+      ? '<div class="empty">還沒有最愛的歌。<br>在歌名右邊按 🤍「加入最愛」，喜歡的歌就會收在這裡。</div>'
+      : '<div class="empty">還沒有常唱的歌。<br>先去排行榜點幾首，唱過的會自己記在這裡。</div>';
     return;
   }
   box.innerHTML = songs.map(function (s, i) { return songButton(s, i, !!SONGS[currentTab]); }).join("");
@@ -1109,6 +1149,7 @@ $("tabs").addEventListener("click", function (e) {
 function autoScore(song, artistCount, langCount, chartKeys) {
   var key = songKey(song);
   var score = Math.random() * 6;
+  if (favs[key]) score += 60; /* ❤️ 最愛最優先自動排 */
   if (counts[key]) score += counts[key].n * 14; /* 常唱的歌優先 */
   song.artist.split(/[／&]/).forEach(function (a) {
     if (artistCount[a]) score += Math.min(artistCount[a], 12) * 2.5; /* 常唱的歌星 */
@@ -1223,6 +1264,7 @@ function renderQueue() {
         '<button class="qbtn mode' + (mode === "guide" ? " guide" : "") + '" data-act="mode" data-i="' + i + '"' +
           ((s.guideId && s.videoId) ? "" : " disabled") + '>' +
           ((s.guideId && s.videoId) ? modeLabel(mode) + " ⇄" : (s.guideId ? "只有導唱" : "只有消人聲")) + '</button>' +
+        '<button class="qbtn" data-act="fav" data-i="' + i + '">' + (isFav(s) ? "❤️" : "🤍最愛") + '</button>' +
         (!playing && i > currentIndex
           ? '<button class="qbtn cut" data-act="cut" data-i="' + i + '">插播</button>' : "") +
         '<button class="qbtn del" data-act="del" data-i="' + i + '">刪除</button></div>';
@@ -1242,6 +1284,8 @@ function renderQueue() {
             renderQueue();
             toast("〈" + item.name + "〉改成" + modeLabel(newMode));
           }
+        } else if (btn.dataset.act === "fav") {
+          toggleFav(queue[i]);
         } else if (btn.dataset.act === "cut") {
           var moved = queue.splice(i, 1)[0];
           queue.splice(currentIndex + 1, 0, moved);
