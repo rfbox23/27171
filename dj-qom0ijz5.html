@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>音樂</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#f9fafb;font-family:sans-serif}
+button{font-family:inherit;cursor:pointer;border:0;border-radius:16px}
+#gate{max-width:420px;margin:15vh auto;padding:24px;text-align:center}
+#gate input{width:100%;font-size:32px;text-align:center;padding:16px;border-radius:16px;border:2px solid #374151;background:#1f2937;color:#fff;letter-spacing:8px}
+.big{width:100%;font-size:24px;padding:18px;margin-top:16px;background:#06b6d4;color:#082f49;font-weight:800}
+#app{display:none;max-width:900px;margin:0 auto;padding:10px 10px 40px}
+#playerWrap{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
+#playerWrap iframe{width:100%;height:100%;border:0}
+#now{font-size:20px;font-weight:700;margin:12px 2px 2px;line-height:1.35}
+#nowMeta{color:#9ca3af;margin:2px}
+.controls{display:flex;gap:10px;align-items:center;margin:12px 0}
+.controls button{background:#1f2937;color:#fff;font-size:22px;padding:16px 10px;flex:1;min-height:64px}
+#playBtn{background:#06b6d4;color:#082f49;font-size:30px;flex:1.4;font-weight:900}
+#favNow{background:#1f2937;color:#fff;font-size:28px;padding:12px 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.row button{background:#1f2937;color:#e5e7eb;font-size:18px;padding:14px 12px;flex:1;min-height:56px}
+.row button.on{background:#06b6d4;color:#082f49;font-weight:800}
+#party{background:#f59e0b;color:#451a03;font-size:24px;font-weight:900;width:100%;padding:18px}
+#search{width:100%;font-size:20px;padding:16px;border-radius:16px;border:2px solid #374151;background:#1f2937;color:#fff}
+.card{display:flex;gap:12px;background:#1f2937;border-radius:16px;padding:10px;margin:10px 0;align-items:center}
+.card img{width:120px;height:68px;object-fit:cover;border-radius:10px;flex:none}
+.card .t{font-size:17px;font-weight:700;line-height:1.35}
+.card .m{color:#9ca3af;font-size:14px;margin-top:4px;line-height:1.5}
+.card .why{color:#fbbf24;font-size:14px;margin-top:4px}
+.card .acts{display:flex;flex-direction:column;gap:8px;flex:none}
+.card .acts button{font-size:22px;padding:10px 14px;background:#111827;color:#fff;min-width:56px;min-height:48px}
+.card.playing{outline:3px solid #06b6d4}
+#msg{background:#7f1d1d;color:#fff;border-radius:16px;padding:16px;margin:10px 0;display:none;font-size:18px;line-height:1.6}
+#msg a{color:#fde68a;font-weight:800}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#f9fafb;color:#111827;padding:14px 20px;border-radius:999px;font-size:18px;display:none;z-index:9}
+#toast button{background:#111827;color:#fff;font-size:16px;padding:6px 14px;margin-left:10px}
+.note{color:#9ca3af;font-size:14px;line-height:1.6}
+@media(max-width:520px){.card img{width:96px;height:54px}.card .t{font-size:16px}}
+</style></head><body>
+<div id="gate"><h1>🎧</h1><p style="font-size:20px">請輸入密碼</p>
+<input id="pw" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+<button class="big" id="unlock">進入</button><p id="gateMsg" style="color:#f87171;font-size:18px"></p></div>
+<div id="app">
+<div id="playerWrap"></div>
+<div id="msg"></div>
+<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><div id="now">選一首開始播</div><div id="nowMeta"></div></div><button id="favNow" title="收藏">🤍</button></div>
+<div class="controls"><button id="prev">⏮</button><button id="playBtn">▶ 播放</button><button id="next">⏭</button></div>
+<div class="row"><button id="shuffle">🔀 隨機</button><button id="repeat">🔁 不循環</button><button id="queueInfo">佇列 0/0</button></div>
+<button id="party">🍻 聚會模式（一鍵連播長混音）</button>
+<div class="row" id="tabs"></div>
+<input id="search" placeholder="🔍 搜尋目前清單（歌名／頻道）">
+<div id="list"></div>
+<p class="note">非 YouTube 官方排行榜，依搜尋結果整理。播不出來時：<a id="ytOpen" href="#" target="_blank" rel="noopener" style="color:#fde68a">在 YouTube 開啟這一首</a></p>
+</div><div id="toast"></div>
+<script>
+const HASH="d9bbcec408cad8a1245a423334fafcc7ec35cdbd3a53582692d4934c3c0a8274";
+const V={
+"lLA_9izGeLo":["EURO DANCE PART2 - NEW 2027 NON STOP DISCO PARTY MIX [ DJ BLUZ ] ORIGINAL MIX","DJ BLUZ PINOY","1:26:46",5206,"3 個月前",4782861,"vocal","edm"],
+"zwRMJGRx6HM":["Nonstop Party Remix 2026 | Latest Bollywood Hindi Songs Mashup | DJ Mix | DJ SOPHIE","DJ Sophie","53:07",3187,"2 個月前",3379930,"vocal","edm"],
+"ynShBZQklpI":["💃 Thai Dance Remix 2026 | เพลงแดนซ์มันส์ๆ 🎧 TikTok Bass Boosted Mix","Air Remixer","40:27",2427,"5 個月前",2131180,"vocal","thai"],
+"4bnWEx7CF7Q":["NEW BUDOTS DISCO REMIX 2026 - NONSTOP TRENDING TIKTOK PARTY MIX","DJ FilipinoEdm Remix","37:38",2258,"3 個月前",1821532,"vocal","dj"],
+"86p7SP34qSc":["Sadrican - Mr. Saxobeat [Alexandra Stan Cover] | Progressive House","Sadrican和Barba Miller","3:56",236,"2 個月前",27358068,"vocal","edm"],
+"2MEtnar6dYc":["#มาแรงในTikTok ( โนราห์พลัดถิ่น - แน๊ท ราเชนทร์ ft. กล้วย แสตมป์ ) V.แดนซ์บัสเทคมันๆ Pao Remix","Djpaoremix","3:10",190,"1 個月前",9061748,"vocal","thai"],
+"MmEcUkgJ9VI":["INDO STYLE ( โนราห์พลัดถิ่น ) | MANID RADIO | DJ THAILAND","MANID RADIO","3:43",223,"1 個月前",6773422,"vocal","thai"],
+"Mb6w6bK22Rk":["ไอติม (Skibidi) - JUEPAK [OFFICIAL MV]","Juepak","4:01",241,"2 個月前",23755199,"vocal","thai"],
+"cVoJVIP7i5Q":["🔥 DIGGY DIGGY BANG BANG 💥 | LATIN EDM 🌴 BEACH DANCE | SLAP HOUSE ⚡ PARTY ANTHEM","SoulBeats和4","3:55",235,"2 個月前",4136430,"vocal","edm"],
+"dzfzsVnxLeg":["JBL Test | Bass Boosted Christmas EDM 🎄🔊 DEEP BASS XMAS PARTY MIX 2026 | Car Music","chrismas Song 99","24:34",1474,"3 個月前",2607527,"vocal","edm"],
+"Iuh2TDDZH_8":["NEW 🔥 HAWAK MO ANG BEAT X MAPAPA OOOH LALA NONSTOP VIRAL BASS MIX 2026","DJ CHOYANS REMIX","13:36",816,"2 個月前",1696521,"vocal","dj"],
+"FwKLhOGE_B0":["New Year Party Mix 2027 | Non Stop Party Songs | Bollywood Songs | Party Songs Mashup | Dance Songs","Tips Official","1:15:50",4550,"1 天前",1557102,"vocal","edm"],
+"VF28Pp4WR_U":["🎆HAPPY NEW YEAR 2027  -🎄CHRISTMAS SONG MEGA MEDLEY REMIX NONSTOP DISCO BOMB - 🪩YEAR END PARTY MIX","DJMAR REMIX - DISCO TRAXX OFFICIAL","2:31:50",9110,"1 天前",1398927,"vocal","edm"],
+"eWjDR9Cq-ck":["New Year Mix 2027 | Party Club Dance Music 2027 - Best Remixes Of Popular Songs 2026 (DJ Silviu M)","Dj Silviu M Official","1:49:33",6573,"2 天前",1231795,"vocal","dj edm"],
+"vYcIfge-rk0":["NEW YEAR COUNTDOWN 2027 | TIKTOK VIRAL DISCO PARTY MIX - DJ JOHNREY","Dj Johnrey Masbate Remix","34:32",2072,"2 天前",1070188,"vocal","edm"],
+"--zUry-_oxI":["NEW YEAR PARTY 2027 - Remixes & Mashups of Popular Songs 2027 | Dj Club Music Party Remix Mix 2026","Valentino Sirolli","1:24:10",5050,"1 天前",441274,"vocal","dj edm"],
+"pnNTjZyKl4Q":["🎉🔥YEAR END DISCO PARTY - VIRAL TIKTOK DANCE HITS 2026-2027 - NONSTOP BOMB DISCO MIX - DISCO TRAXX","DJMAR REMIX - DISCO TRAXX OFFICIAL","47:18",2838,"1 天前",279601,"vocal","edm"],
+"94SK8dXDR6Q":["DJ Mix 2026 🔥 TOP 1 DJ REMIX NEW YEAR 2027 COUNTDOWN | NONSTOP PARTY SONGS BEST DJ MiX","DJ Viral Remix","1:22:57",4977,"1 天前",253267,"vocal","dj edm"],
+"WkzEFv0KvnE":["NEW 🔥YEAR  COUNTDOWN 2027 ULTIMATE  BASS DISCO MIX NONSTOP  | DJ DAVE A. RMX","DJ DAVE A. MUSIC RMX","1:01:42",3702,"4 天前",591083,"vocal","edm"],
+"J4kzoeCfF_s":["Happy New Year Countdown 2027 Most Viral Battle Remix Basagan At Ratratan Ng Speaker 1 Hours Nonstop","Ken Ganea Vlog","1:05:24",3924,"1 天前",137741,"vocal","dj"],
+"TQhVmMRox_c":["NEW YEAR MIX 2027 - Best Remixes & Mashups of Popular Songs 2027 | Dj Club Music Party Remix 2026 🔥","Valentino Sirolli","1:56:45",7005,"2 天前",191765,"vocal","edm"],
+"v0jwCqaZYIg":["DJ Music Mix 2027 🔥 Party Club Dance 2027 | Best Popular Songs 2027 MEGAMIX Nonstop #87","Red Flame Studio","1:29:28",5368,"7 天前",622522,"vocal","edm"],
+"GVuE5nMUdZI":["2026 Year End Mashup | Non-Stop Jukebox | 1 Hour Nonstop Mashup | Bollywood Hits Songs | Amit Vedwal","Amit Vedwal","1:12:20",4340,"7 天前",408765,"vocal","dj"],
+"i-KDejZA5tw":["DJ REMIX #25 NEW YEAR COUNTDOWN 2027🔥NONSTOP DISCO TEKNO REMIX MASHUP BY DJLIMAR","DJ Limar Official Remix","1:44:20",6260,"7 天前",368632,"vocal","dj edm"],
+"0CvPwhNdFjY":["Year-End Party Set ft. DJ Lijo | Bollywood x Techno Mix | Non-Stop Dance Hits | Bollywood Party 2027","Sony Music India","47:24",2844,"6 天前",313253,"vocal","edm"],
+"FNgHO4uQICA":["DJ Mix 2026 | #41 PARTY REMIX NEW YEAR COUNTDOWN NONSTOP BEST PARTY SONGS CLUB MASHUP DJJESSTONY","DJ Jesstony","1:22:57",4977,"7 天前",272805,"vocal","edm"],
+"tbYtSTsO-9k":["Happy New Year 2027 DJ Remix 🔥 | Nonstop Bollywood Party Dance Song 2027 | Let's Go 2027","Surobhumi Music - সুরভূমি মিউজিক","5:03",303,"1 天前",576666,"vocal","edm"],
+"Cqxz4fV0BI4":["NEW VIRAL BUDOTS REMIX 2026-2027 - TRENDING TIKTOK MASHUP NONSTOP NEW SONGS | DJ EJ REMIX","DJ EJ REMIX","28:25",1705,"1 天前",484503,"vocal","edm"],
+"fQMlDGtYqoo":["เพลงแดนซ์ เปิดดังๆ ต้อนรับปีใหม่2027 รวมฮิตมาแรงในTikTok🔥Pao Remix","Djpaoremix","23:29",1409,"2 天前",581983,"vocal","thai"],
+"DG9rlnApB5M":["Christmas Song #DJ Remix 2027 || Santa Claus Dj Song || #Christmas Dj Song || Santa Claus Wala #Gana","dj nx edm drop mix no.1和DJ N.X EDM DROP MIX official...","2:15",135,"8 天前",1765552,"vocal","dj"],
+"9e-7svCpfLo":["NEW VIRAL BUDOTS DISCO REMIX - NONSTOP TIKTOK DANCE TREND PARTY MIX 2026","Dj Marjhune Ph","27:22",1642,"12 天前",2436164,"vocal","dj"],
+"CU95q4llXkY":["Bollywood Afro House Mix 2027 | Nonstop Sunset Vibes | Aftermorning | New Year Party Mix","Aftermorning","53:59",3239,"2 天前",30054,"mostly","dj"],
+"d093pK7eXNg":["New Year Party Song 2027 DJ Remix Bollywood 🔥🎧 | Nonstop Hard Bass Dance Mashup | DJ SADA Official","DJ SADA","50:39",3039,"2 天前",62441,"vocal","dj"],
+"ywlWk6Yl8kc":["🔥 BOLLYWOOD NEW YEAR PARTY MIX 2026/2027 🎉 | Bollywood 90s Mix | Bollywood 90s Party Mix | DJ RAV UK","DJ RAV UK","1:15:26",4526,"2 天前",42998,"vocal","dj"],
+"AVTcuGcf6mQ":["#เบสแน่น🔥 แดนซ์ต้อนรับปีใหม่ 2027 เปิดฟังยาวๆ คัดมาแล้วฮิตๆ แดนซ์สามช่า ชุดที่ 7 KORNREMIX","KORN REMIX [OFFICIAL]","44:31",2671,"6 天前",94541,"vocal","thai"],
+"SOMBtMDQyXM":["3 ช่ามันๆเบสหนักๆ สนั่นลั่นซอย  โดนใจวัยรุ่น90s #90s#dj#bass#เบสแน่น#เบสหนัก#JBL","SNAPTUNE","31:40",1900,"7 天前",96802,"vocal","thai"],
+"j_xPSSbf3I4":["#แดนซ์ฮิตในTIKTOK ⭐เพลงตื๊ดต้อนรับ คริสมาสต์🎄🎅 Merry Christmas !⭐ ซานต้าพาตื๊ด🎅💃 | DANCETAMJAi","DANCETAMJAI【FLUKEFIIXZ】","32:32",1952,"7 天前",60348,"vocal","thai"],
+"bWMcP4pVQ2k":["#djsr(เบสแน่นๆ)เพลงแดนซ์มันส์ๆ ฟังสบายๆ ชิวๆ2027(#กำลังฮิตในTikTok)Nonstopmix | EGG.REMiX #djrnsr","EGG REMiX","30:45",1845,"6 天前",41815,"vocal","thai"],
+"9SbDi5hJcOM":["🔥แดนซ์มันส์ๆ!! เพลงโดนเส้นTikTok ( ต้อนรับปีใหม่ 2027 ) V.แดนซ์มันส์ๆ [ ดีเจกิต รีมิกซ์ ]","DJ Krit Remix Official","22:10",1330,"1 天前",154127,"vocal","thai"],
+"GPbjPipKHGg":["🔥คัดมาแล้ว!! แดนซ์ฮิตTikTok ( ต้อนรับปีใหม่ 2027 ) [ ดีเจกิต รีมิกซ์ ]","DJ Krit Remix Official","20:38",1238,"3 天前",154648,"vocal","thai"],
+"n_hw99C03Lw":["#คัดเพลงฮิตในTikTok ( คริสต์มาส 2026 ) V.แดนซ์ยกล้อมันๆ Pao Remix","Djpaoremix","12:47",767,"7 天前",205845,"vocal","thai"],
+"AQNODNRY0p8":["#แดนซ์ฮิตในTIKTOK ⭐10อันดับ เพลงตื๊ด เอาไว้เปิดปีใหม่2027!⭐ มันส์มาแรงทุกเพลง!🔥 | DANCETAMJAi","DANCETAMJAI【FLUKEFIIXZ】","26:02",1562,"4 天前",80585,"vocal","thai"],
+"8c6sMcv3wJQ":["เพลง วันคริสต์มาส เเดนซ์ ( จิงเกอเบล ) #เพลงฮิตในtiktok 2026 😈 DJ GEZ MUSIC","DJ GEZ MUSIC 😈 ดีเจเกรซ","2:44",164,"7 天前",136108,"vocal","thai"]
+};
+const LISTS={
+recent:["lLA_9izGeLo","zwRMJGRx6HM","ynShBZQklpI","4bnWEx7CF7Q","86p7SP34qSc","2MEtnar6dYc","MmEcUkgJ9VI","Mb6w6bK22Rk","cVoJVIP7i5Q","dzfzsVnxLeg","Iuh2TDDZH_8"],
+latest:["FwKLhOGE_B0","VF28Pp4WR_U","eWjDR9Cq-ck","vYcIfge-rk0","--zUry-_oxI","pnNTjZyKl4Q","94SK8dXDR6Q","WkzEFv0KvnE","J4kzoeCfF_s","TQhVmMRox_c","v0jwCqaZYIg","GVuE5nMUdZI","i-KDejZA5tw","0CvPwhNdFjY","FNgHO4uQICA","tbYtSTsO-9k","Cqxz4fV0BI4","fQMlDGtYqoo","DG9rlnApB5M","9e-7svCpfLo"],
+dj:["CU95q4llXkY","eWjDR9Cq-ck","--zUry-_oxI","94SK8dXDR6Q","J4kzoeCfF_s","GVuE5nMUdZI","i-KDejZA5tw","d093pK7eXNg","ywlWk6Yl8kc","4bnWEx7CF7Q","DG9rlnApB5M","9e-7svCpfLo"],
+edm:["FwKLhOGE_B0","VF28Pp4WR_U","eWjDR9Cq-ck","vYcIfge-rk0","--zUry-_oxI","pnNTjZyKl4Q","94SK8dXDR6Q","WkzEFv0KvnE","TQhVmMRox_c","v0jwCqaZYIg","zwRMJGRx6HM","lLA_9izGeLo","86p7SP34qSc","tbYtSTsO-9k","Cqxz4fV0BI4"],
+thai:["AVTcuGcf6mQ","ynShBZQklpI","SOMBtMDQyXM","j_xPSSbf3I4","bWMcP4pVQ2k","2MEtnar6dYc","fQMlDGtYqoo","MmEcUkgJ9VI","9SbDi5hJcOM","Mb6w6bK22Rk","GPbjPipKHGg","n_hw99C03Lw","AQNODNRY0p8","8c6sMcv3wJQ"]};
+
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let favs=store.get('dj_favs',[]),dislikes=store.get('dj_dislikes',[]);
+let tab='recent',queue=[],qpos=-1,order=[],opos=-1,shuffleOn=false,repeatMode=0,player=null,playerReady=false,playing=false,failCount=0,currentId=null;
+const TABS=[['recent','🔥 最近熱門'],['latest','✨ 最新熱門'],['dj','🎧 DJ混音'],['edm','⚡ EDM'],['thai','🇹🇭 泰國 Remix'],['rec','🎯 為你推薦'],['fav','❤️ 我的最愛']];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function views(v){return v>=1e8?(v/1e8).toFixed(1)+'億':v>=1e4?Math.round(v/1e4)+'萬':v}
+function subStyle(id){const t=V[id][0];if(/สามช่า|3 ช่า|สามชา/.test(t))return'泰國三恰';if(/ตื๊ด/.test(t))return'泰國夜店嗨歌';if(/สายย่อ/.test(t))return'泰式慢搖';if(V[id][7].includes('thai')&&/[\u4e00-\u9fff]/.test(t))return'中文歌泰國 Remix';if(V[id][7].includes('thai'))return'泰國 Remix';return''}
+function isLong(id){return V[id][3]>=1800}
+function recommend(){
+ const all=[...new Set(Object.values(LISTS).flat())].filter(id=>!favs.includes(id)&&!dislikes.includes(id));
+ const scored=all.map(id=>{let s=0;const why=[];const v=V[id];
+  if(favs.length>=3){
+   const fc={},cc={};let longF=0,pureF=0;const subs={};
+   favs.forEach(f=>{if(!V[f])return;V[f][7].split(' ').forEach(c=>fc[c]=(fc[c]||0)+1);cc[V[f][1]]=(cc[V[f][1]]||0)+1;if(isLong(f))longF++;if(V[f][6]!=='vocal')pureF++;const ss=subStyle(f);if(ss)subs[ss]=(subs[ss]||0)+1});
+   v[7].split(' ').forEach(c=>{if(fc[c]){s+=fc[c]*3;why.push('你收藏了 '+fc[c]+' 首'+({dj:'DJ混音',edm:'EDM',thai:'泰國 Remix'}[c]||c))}});
+   const ss=subStyle(id);if(ss&&subs[ss]){s+=subs[ss]*4;why.unshift('因為你收藏了 '+subs[ss]+' 首'+ss)}
+   if(isLong(id)&&longF){s+=longF*2;why.push('30 分鐘以上長混音')}
+   if(v[6]!=='vocal'&&pureF){s+=pureF*2;why.push('純音樂／少人聲')}
+   if(cc[v[1]]){s+=cc[v[1]]*3;why.push('同頻道 '+v[1])}
+  }else{
+   const ss=subStyle(id);if(ss==='泰國夜店嗨歌'||ss==='泰國三恰'||ss==='中文歌泰國 Remix'){s+=6;why.push(ss)}else if(v[7].includes('thai')){s+=3;why.push('泰國 Remix')}
+   if(isLong(id)){s+=5;why.push('30 分鐘以上長混音')}
+   if(v[6]!=='vocal'){s+=4;why.push('純音樂／少人聲')}
+   why.push('依你先前選的口味初步推薦');
+  }
+  s+=Math.min(3,Math.log10(v[5]+1)-4);
+  return{id,s,why:[...new Set(why)].slice(0,2).join('・')}});
+ return scored.sort((a,b)=>b.s-a.s).slice(0,20);
+}
+function currentList(){
+ let ids,whyMap={};
+ if(tab==='fav')ids=favs.filter(id=>V[id]);
+ else if(tab==='rec'){const r=recommend();ids=r.map(x=>x.id);r.forEach(x=>whyMap[x.id]=x.why)}
+ else ids=LISTS[tab].slice();
+ const q=$('search').value.trim().toLowerCase();
+ if(q)ids=ids.filter(id=>(V[id][0]+' '+V[id][1]).toLowerCase().includes(q));
+ return{ids,whyMap};
+}
+function renderTabs(){$('tabs').innerHTML=TABS.map(([k,label])=>'<button data-tab="'+k+'" class="'+(tab===k?'on':'')+'">'+label+(k==='fav'?' ('+favs.length+')':'')+'</button>').join('');
+ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;$('search').value='';render()});}
+function render(){
+ renderTabs();const{ids,whyMap}=currentList();let html='';
+ if(tab==='rec'&&favs.length<3)html+='<p class="note" style="font-size:17px">先收藏 3 首喜歡的，我就照你的口味推薦（目前 '+favs.length+' 首）。下面先依夜店嗨歌＋三恰＋中文歌泰國 Remix、長混音、純音樂初步推薦。</p>';
+ if(!ids.length)html+='<p style="font-size:20px;padding:20px 4px">'+(tab==='fav'?'還沒有收藏，聽到喜歡的按 🤍':'沒有符合的歌')+'</p>';
+ if(tab==='fav'&&ids.length)html+='<button class="big" id="playAllFav">▶ 全部播放我的最愛</button>';
+ html+=ids.map(id=>{const v=V[id];const fav=favs.includes(id);
+  return '<div class="card'+(id===currentId?' playing':'')+'"><img loading="lazy" src="https://i.ytimg.com/vi/'+id+'/mqdefault.jpg" alt=""><div style="flex:1;min-width:0"><div class="t">'+esc(v[0])+'</div><div class="m">'+esc(v[1])+'<br>⏱ '+v[2]+(isLong(id)?'・長混音':'・短版')+'・'+v[4]+'・觀看 '+views(v[5])+'・'+(v[6]==='vocal'?'有人聲':'純音樂／少人聲')+'</div>'+(whyMap[id]?'<div class="why">🎯 '+esc(whyMap[id])+'</div>':'')+'</div><div class="acts"><button data-play="'+id+'">▶</button><button data-fav="'+id+'">'+(fav?'❤️':'🤍')+'</button>'+(tab==='rec'?'<button data-dislike="'+id+'">👎</button>':'')+'</div></div>'}).join('');
+ $('list').innerHTML=html;
+ document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startQueue(ids,ids.indexOf(b.dataset.play)));
+ document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFav(b.dataset.fav));
+ document.querySelectorAll('[data-dislike]').forEach(b=>b.onclick=()=>{dislikes.push(b.dataset.dislike);store.set('dj_dislikes',dislikes);render();toast('已隱藏，之後少推這種',()=>{dislikes=dislikes.filter(x=>x!==b.dataset.dislike);store.set('dj_dislikes',dislikes);render()})});
+ const pa=$('playAllFav');if(pa)pa.onclick=()=>startQueue(ids,0);
+ updateNow();
+}
+function toast(text,undo){const t=$('toast');t.innerHTML=esc(text)+(undo?' <button id="undoBtn">復原</button>':'');t.style.display='block';
+ if(undo)$('undoBtn').onclick=()=>{undo();t.style.display='none'};setTimeout(()=>t.style.display='none',5000);}
+function toggleFav(id){if(favs.includes(id)){favs=favs.filter(x=>x!==id);toast('已移除收藏')}else{favs.push(id);toast('已加入我的最愛 ❤️')}store.set('dj_favs',favs);render()}
+function buildOrder(){order=queue.map((_,i)=>i);if(shuffleOn){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}const cur=order.indexOf(qpos);if(cur>0){[order[0],order[cur]]=[order[cur],order[0]]}opos=0}else opos=qpos}
+function startQueue(ids,pos){if(!ids.length)return;queue=ids.slice();qpos=pos;buildOrder();playCurrent()}
+function playCurrent(){if(qpos<0||qpos>=queue.length)return;currentId=queue[qpos];$('msg').style.display='none';updateNow();render();
+ if(playerReady&&player){player.loadVideoById(currentId)}}
+function updateNow(){const id=currentId;
+ $('queueInfo').textContent='佇列 '+(queue.length?(qpos+1):0)+'/'+queue.length;
+ $('favNow').textContent=id&&favs.includes(id)?'❤️':'🤍';
+ if(id&&V[id]){$('now').textContent=V[id][0];$('nowMeta').textContent=V[id][1]+'・⏱ '+V[id][2]+'・'+(V[id][6]==='vocal'?'有人聲':'純音樂／少人聲');$('ytOpen').href='https://www.youtube.com/watch?v='+id}
+ $('playBtn').textContent=playing?'⏸ 暫停':'▶ 播放';
+ $('shuffle').className=shuffleOn?'on':'';$('repeat').textContent='🔁 '+['不循環','全部循環','單曲循環'][repeatMode];$('repeat').className=repeatMode?'on':'';}
+function step(dir,auto){
+ if(!queue.length)return;
+ if(auto&&repeatMode===2){player.seekTo(0);player.playVideo();return}
+ let n=opos+dir;
+ if(n>=order.length){if(repeatMode===1||!auto){n=0}else{playing=false;updateNow();return}}
+ if(n<0)n=order.length-1;
+ opos=n;qpos=order[opos];playCurrent();}
+function onState(e){playing=(e.data===YT.PlayerState.PLAYING);if(playing)failCount=0;
+ if(e.data===YT.PlayerState.ENDED)step(1,true);updateNow()}
+function onError(e){const code=e.data;
+ if(code===153){playing=false;const m=$('msg');m.style.display='block';
+  m.innerHTML='⚠️ 播放器設定錯誤（153），先停下來，不一直跳歌。<br><a href="https://www.youtube.com/watch?v='+currentId+'" target="_blank" rel="noopener">用 YouTube 開啟這一首</a>，或按下一首換一首。';updateNow();return}
+ failCount++;if(failCount>=3){playing=false;const m=$('msg');m.style.display='block';m.innerHTML='⚠️ 連續 3 首播不出來，先停下。檢查網路後按播放，或<a href="https://www.youtube.com/watch?v='+currentId+'" target="_blank" rel="noopener">用 YouTube 開啟</a>。';updateNow();return}
+ toast('這一首播不出來，自動跳下一首');step(1,true);}
+function initPlayer(){
+ const first=LISTS.recent[0];currentId=first;
+ const ifr=document.createElement('iframe');
+ ifr.src='https://www.youtube.com/embed/'+first+'?enablejsapi=1&playsinline=1&rel=0&origin='+encodeURIComponent(location.origin);
+ ifr.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+ ifr.setAttribute('allow','autoplay; encrypted-media; picture-in-picture');
+ ifr.setAttribute('allowfullscreen','');
+ $('playerWrap').appendChild(ifr);
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+ window.onYouTubeIframeAPIReady=function(){player=new YT.Player(ifr,{events:{onReady:()=>{playerReady=true;updateNow()},onStateChange:onState,onError:onError}})};
+}
+$('playBtn').onclick=()=>{if(!playerReady)return;if(!queue.length){startQueue(currentList().ids,0);return}playing?player.pauseVideo():player.playVideo()};
+$('next').onclick=()=>step(1,false);$('prev').onclick=()=>step(-1,false);
+$('shuffle').onclick=()=>{shuffleOn=!shuffleOn;if(queue.length)buildOrder();updateNow();toast(shuffleOn?'隨機開啟（一輪不重複）':'隨機關閉')};
+$('repeat').onclick=()=>{repeatMode=(repeatMode+1)%3;updateNow()};
+$('favNow').onclick=()=>{if(currentId)toggleFav(currentId)};
+$('party').onclick=()=>{const pool=[...new Set([...LISTS.recent,...LISTS.thai,...LISTS.dj,...LISTS.edm])].filter(id=>isLong(id)&&!dislikes.includes(id));
+ shuffleOn=true;startQueue(pool,Math.floor(Math.random()*pool.length));toast('🍻 聚會模式：長混音連播')};
+$('search').oninput=render;
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function tryUnlock(){const h=await sha($('pw').value.trim());
+ if(h===HASH){localStorage.setItem('dj_unlocked',HASH);enter()}else{$('gateMsg').textContent='密碼不對，再試一次'}}
+function enter(){$('gate').style.display='none';$('app').style.display='block';render();initPlayer();updateNow()}
+$('unlock').onclick=tryUnlock;$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock()});
+if(localStorage.getItem('dj_unlocked')===HASH)enter();
+</script></body></html>
