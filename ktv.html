@@ -110,26 +110,33 @@
     text-shadow:2px 2px 6px #000; pointer-events:none; white-space:nowrap;
     animation:fly 3.2s linear forwards; }
   @keyframes fly { from { right:-40%; } to { right:105%; } }
-  /* 大畫面模式：播放滿版，點歌面板浮層滑出 */
+  /* 大畫面模式：左影片約2/3 + 右選歌欄約1/3（預設展開），控制列一排自動隱藏，不擋字幕 */
+  .bigOnly { display:none !important; }
   body.bigmode { padding-bottom:0; overflow:hidden; }
-  body.bigmode header, body.bigmode footer, body.bigmode .box { display:none; }
-  body.bigmode main { position:fixed; inset:0; padding:0; display:block; }
-  body.bigmode #left { position:absolute; inset:0; }
+  body.bigmode header, body.bigmode footer, body.bigmode .box, body.bigmode #modeBar { display:none; }
+  body.bigmode main { position:fixed; inset:0; padding:0; gap:0; display:flex; }
+  body.bigmode #left { flex:2; min-width:0; position:relative; height:100%; }
   body.bigmode #playerWrap { width:100%; height:100%; aspect-ratio:auto; max-height:none; border-radius:0; }
-  body.bigmode #nowPlaying { position:absolute; left:16px; bottom:196px; z-index:55;
-    background:rgba(16,4,34,.75); padding:8px 16px; border-radius:14px; }
-  body.bigmode #nextUp { position:absolute; left:16px; bottom:170px; z-index:55;
-    background:rgba(16,4,34,.75); padding:4px 16px; border-radius:12px; }
-  body.bigmode #modeBar { position:absolute; left:12px; right:12px; bottom:104px; z-index:55; margin:0; }
-  body.bigmode #right { position:fixed; top:0; right:0; bottom:0; z-index:70;
-    width:min(480px,92vw); max-width:none; background:rgba(26,11,46,.98);
-    padding:18px 16px 130px; overflow-y:auto;
-    transform:translateX(105%); transition:transform .3s ease;
-    box-shadow:-12px 0 40px rgba(0,0,0,.6); }
-  body.bigmode.panelOpen #right { transform:translateX(0); }
+  body.bigmode #nowPlaying { position:absolute; left:12px; top:10px; z-index:55; margin:0;
+    font-size:19px; background:rgba(16,4,34,.55); padding:5px 12px; border-radius:12px;
+    max-width:70%; pointer-events:none; }
+  body.bigmode #nextUp { position:absolute; left:12px; top:52px; z-index:55;
+    font-size:16px; background:rgba(16,4,34,.45); padding:3px 12px; border-radius:10px;
+    max-width:70%; pointer-events:none; }
+  body.bigmode #right { flex:1; min-width:300px; max-width:520px; height:100%;
+    background:rgba(26,11,46,.98); padding:14px 14px 30px; overflow-y:auto;
+    border-left:3px solid #5b3a8e; }
+  body.bigmode:not(.panelOpen) #right { display:none; }
+  body.bigmode #bottomBar { right:33.333%; padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(16,4,34,.72); border-top:none; transition:opacity .35s ease; }
+  body.bigmode:not(.panelOpen) #bottomBar { right:0; }
+  body.bigmode #bottomBar button { font-size:21px; padding:13px 4px; border-radius:14px; }
+  body.bigmode .bigOnly { display:block !important; }
+  body.bigmode.controlsHidden #bottomBar { opacity:0; pointer-events:none; }
+  #tapLayer { display:none; }
+  body.bigmode #tapLayer { display:block; position:fixed; top:0; left:0; bottom:0; right:33.333%; z-index:40; }
+  body.bigmode:not(.panelOpen) #tapLayer { right:0; }
   #panelBtn { display:none; }
-  body.bigmode #panelBtn { display:block; flex:1; min-width:150px; font-size:27px; font-weight:900;
-    padding:20px 8px; border:none; border-radius:18px; background:#e91e7c; color:#fff; cursor:pointer; }
   #panelClose { display:none; }
   body.bigmode #panelClose { display:block; }
 </style>
@@ -177,12 +184,15 @@
   </section>
 
   <section id="right">
-    <button class="backBtn" id="panelClose">✕ 收起，回去唱歌</button>
+    <button class="backBtn" id="panelClose">✕ 收起選歌區（影片變滿版）</button>
     <div class="tabs" id="tabs">
       <button class="tab active" data-tab="taiwanese">台語熱門</button>
       <button class="tab" data-tab="mandarin">國語熱門</button>
       <button class="tab" data-tab="classic">經典必唱</button>
       <button class="tab" data-tab="artists">歌星點歌</button>
+      <button class="tab" data-tab="twclassic">台語經典</button>
+      <button class="tab" data-tab="cnclassic">國語經典</button>
+      <button class="tab" data-tab="all">全部歌曲</button>
       <button class="tab" data-tab="favorites">我常唱</button>
     </div>
     <div id="songList"></div>
@@ -193,7 +203,7 @@
 </main>
 
 <footer>
-  <p>🎤 消人聲＝只有伴奏，自己唱；🧑‍🎤 導唱＝有原唱帶著唱。唱到一半按上面按鈕就能換，歌會接著唱。點歌前先選好模式，點的歌就用那個模式；排隊中的歌也能單首切換。</p>
+  <p>🧑‍🎤 導唱＝有原唱帶著唱（預設）；🎤 消人聲＝只有伴奏，自己唱。唱到一半按上面按鈕就能換，歌會接著唱。點歌前先選好模式，點的歌就用那個模式；排隊中的歌也能單首切換。</p>
   <p>排行榜來源：好樂迪、錢櫃點播排行整理（2026/12/08–12/14），不是即時榜。</p>
   <p>📱 加到主畫面：用 Safari 開這一頁 → 按分享按鈕（方框加箭頭）→「加入主畫面」→「加入」。以後點主畫面的「唱歌」圖示就能唱。</p>
   <p>點的歌和常唱的歌會記在這台 iPad 裡，關掉重開還在。</p>
@@ -204,7 +214,11 @@
   <button id="nextBtn" class="cut">⏭ 切歌</button>
   <button id="replayBtn">↺ 重唱</button>
   <button id="clapBtn">👏 掌聲</button>
+  <button id="modeToggleBtn" class="bigOnly">🧑‍🎤 導唱</button>
+  <button id="panelToggleBtn" class="bigOnly">🎵 收起選歌</button>
+  <button id="exitBigBtn" class="bigOnly">✕ 結束大畫面</button>
 </div>
+<div id="tapLayer"></div>
 <div id="toast"></div>
 
 <script src="https://www.youtube.com/iframe_api"></script>
@@ -278,17 +292,403 @@ var EXTRA = [
   {name:"手放開", artist:"李聖傑", videoId:"0UejEILJk5I", guideId:"I2ad7YRLgiU"},
   {name:"你那麼愛她", artist:"李聖傑／林隆璇", videoId:"bSVl220uJCk", guideId:"B6Uc-LBuIac"},
   {name:"勢在必行", artist:"陳勢安／畢書盡", videoId:"XUe_Kofkdps", guideId:"god72NnemqY"},
-  {name:"好愛好散", artist:"陳勢安", videoId:"BfJHUn302w8", guideId:"qpnHgfaDIUU"}
+  {name:"好愛好散", artist:"陳勢安", videoId:"BfJHUn302w8", guideId:"qpnHgfaDIUU"},
+  {name:"紅線", artist:"江蕙", lang:"T", videoId:"qbzWQRH3XDA", guideId:"lis_TwIrCbo"},
+  {name:"藝界人生", artist:"江蕙", lang:"T", videoId:"KtQF29pcLQM", guideId:"XMAw3fmuuYQ"},
+  {name:"海海人生", artist:"江蕙", lang:"T", videoId:"3sTtkcVX8qg", guideId:"c9odwKMlEhE"},
+  {name:"半醉半清醒", artist:"江蕙", lang:"T", videoId:"8EtCu8t-N9M", guideId:"7AJR8VxnoLU"},
+  {name:"甲你攬牢牢", artist:"江蕙", lang:"T", videoId:"pl-tHQPBCjM", guideId:"4z2B_k5KYpI"},
+  {name:"憨阿嬤", artist:"江蕙", lang:"T", videoId:"", guideId:"q1ytxXnJYc4"},
+  {name:"斷腸詩", artist:"江蕙", lang:"T", videoId:"pr3uEHWauEI", guideId:"4lVMpR2Z_P8"},
+  {name:"憂愁的牡丹", artist:"江蕙", lang:"T", videoId:"hE-mxW9h_ZU", guideId:"6akFP-U4Pao"},
+  {name:"感情放一邊", artist:"江蕙", lang:"T", videoId:"jEgn4qDlWAI", guideId:"vYUUZQ-h1tM"},
+  {name:"酒是舞伴你是生命", artist:"江蕙", lang:"T", videoId:"DDi8pCIWdqY", guideId:"B-O4Dv3phCg"},
+  {name:"等待舞伴", artist:"江蕙", lang:"T", videoId:"FsYfQG-Hbdw", guideId:"XN-3g4B9lkI"},
+  {name:"唱袂煞", artist:"江蕙", lang:"T", videoId:"", guideId:"DsGvnDE8D_I"},
+  {name:"返來阮身邊", artist:"江蕙", lang:"T", videoId:"Kp0DgrGufkc", guideId:"B457j9sB2OI"},
+  {name:"愛我三分鐘", artist:"江蕙", lang:"T", videoId:"GjMzFTLbOmE", guideId:"8thCxnYT7UQ"},
+  {name:"孤女的願望", artist:"黃乙玲", lang:"T", videoId:"S3uxgT3m6hE", guideId:"4Y8Br9gwISs"},
+  {name:"純情青春夢", artist:"黃乙玲", lang:"T", videoId:"-1RMvN0tS-U", guideId:"ufc514yn-XI"},
+  {name:"車站", artist:"黃乙玲", lang:"T", videoId:"CCSgBEcgx7Y", guideId:"raCCLcNTc7g"},
+  {name:"媽媽歌星", artist:"黃乙玲", lang:"T", videoId:"", guideId:"kqGUZO8usz8"},
+  {name:"一陣風一陣雨", artist:"黃乙玲", lang:"T", videoId:"", guideId:"pSplXHTRrzc"},
+  {name:"愛情的酒攏袂退", artist:"黃乙玲", lang:"T", videoId:"QkCsmvkRv74", guideId:"xX5Aq75e52o"},
+  {name:"傷心的我傷心的歌", artist:"黃乙玲", lang:"T", videoId:"", guideId:"_J25AkOSl8A"},
+  {name:"故鄉", artist:"葉啟田", lang:"T", videoId:"lPdDwrMTLLg", guideId:"GdgnwRhz_VM"},
+  {name:"寶島曼波", artist:"葉啟田", lang:"T", videoId:"bxBE986PTKY", guideId:"HARunVRRPXo"},
+  {name:"乾一杯", artist:"葉啟田", lang:"T", videoId:"HSxqTFVD1pU", guideId:"nMa5s6i8MUQ"},
+  {name:"男兒的心聲", artist:"葉啟田", lang:"T", videoId:"NB3Dpo2std8", guideId:"jV6O_slSL7I"},
+  {name:"成功的條件", artist:"葉啟田", lang:"T", videoId:"eR6drfO4dcw", guideId:"hU9xkW2l-kE"},
+  {name:"飛向你飛向我", artist:"葉啟田", lang:"T", videoId:"", guideId:"dLmg_1Uc6r8"},
+  {name:"媽媽請你也保重", artist:"葉啟田", lang:"T", videoId:"OX-1__q3-BU", guideId:"wRnhhV7hmhg"},
+  {name:"雙人枕頭", artist:"葉啟田", lang:"T", videoId:"L1ZBc_pnHFM", guideId:"ipMwrf5t5B0"},
+  {name:"夢難留", artist:"葉啟田", lang:"T", videoId:"P_o5nnnbono", guideId:"Cbe3WEMeR2c"},
+  {name:"媽媽的背影", artist:"翁立友", lang:"T", videoId:"-x-YP9K9a6k", guideId:"mut09b7G42c"},
+  {name:"我無醉", artist:"翁立友", lang:"T", videoId:"", guideId:"eCdiFicGHyA"},
+  {name:"送行", artist:"翁立友", lang:"T", videoId:"VgI21MwcKjE", guideId:"8fYlHxyZuwY"},
+  {name:"迷魂香", artist:"翁立友", lang:"T", videoId:"gElwvhA2pMk", guideId:"vbKGS9y6Jm8"},
+  {name:"問花", artist:"翁立友", lang:"T", videoId:"", guideId:"EFwLLQtTrac"},
+  {name:"紅塵情歌", artist:"黃妃", lang:"T", videoId:"", guideId:"ezgc4pxaLh8"},
+  {name:"歡喜就好", artist:"黃妃", lang:"T", videoId:"Jpgh4urXR64", guideId:"GPoTmtykcGY"},
+  {name:"酒夢", artist:"黃妃", lang:"T", videoId:"wy4qn5MD5Cs", guideId:"90xV7cFamEs"},
+  {name:"愛情爐丹", artist:"黃妃", lang:"T", videoId:"", guideId:"UKAYdGhdNh8"},
+  {name:"落花淚", artist:"黃妃", lang:"T", videoId:"", guideId:"bo5HVJPrzjA"},
+  {name:"風中的玫瑰", artist:"黃妃", lang:"T", videoId:"", guideId:"2CQAcMCWqR0"},
+  {name:"追夢人", artist:"黃妃", lang:"T", videoId:"", guideId:"HXaZcmkcMqQ"},
+  {name:"男人淚", artist:"王識賢", lang:"T", videoId:"35bF-fvR0f4", guideId:"Z8j3sz2f1k4"},
+  {name:"一生只愛你一個", artist:"王識賢", lang:"T", videoId:"Er2yaiUL1HE", guideId:"wccDtF34ioU"},
+  {name:"夢醒在三更", artist:"王識賢", lang:"T", videoId:"", guideId:"SVy0DL5Foaw"},
+  {name:"堅強的男人", artist:"王識賢", lang:"T", videoId:"", guideId:"xaF2Ax6cCWM"},
+  {name:"雪中紅", artist:"王識賢", lang:"T", videoId:"KXSA2hsq_EE", guideId:"UKgrFlqUTNY"},
+  {name:"傷心雨那落", artist:"蔡小虎", lang:"T", videoId:"", guideId:"EHA9ets07LQ"},
+  {name:"男人情女人心", artist:"蔡小虎", lang:"T", videoId:"h30n5K7s0D4", guideId:"aAQcyFYE2DE"},
+  {name:"往事甭提起", artist:"蔡小虎", lang:"T", videoId:"trM-IMYbPUw", guideId:"Iz8SRh1NVK8"},
+  {name:"愛你無條件", artist:"蔡小虎", lang:"T", videoId:"PHT9-iN2AJ4", guideId:"nJvtgH0gPAs"},
+  {name:"今夜又擱想起你", artist:"蔡小虎", lang:"T", videoId:"sIP0UH34PkM", guideId:"YVdbkTAQ_r8"},
+  {name:"酒落喉", artist:"蔡小虎", lang:"T", videoId:"mSVqESUyC5Y", guideId:"0RvWRlIMT6Y"},
+  {name:"一支小雨傘", artist:"洪榮宏", lang:"T", videoId:"CBEZDcrZJhE", guideId:"P8GiUSfbbtI"},
+  {name:"媽媽", artist:"洪榮宏", lang:"T", videoId:"-F9d1YefeiM", guideId:"Ckbiofmt5hk"},
+  {name:"舊皮箱的流浪兒", artist:"洪榮宏", lang:"T", videoId:"06VArBnQ9zA", guideId:"8-EPiZvIp84"},
+  {name:"淡水河邊", artist:"洪榮宏", lang:"T", videoId:"334LdCewWqA", guideId:"XwQcJ7TkA4Y"},
+  {name:"相思雨", artist:"洪榮宏", lang:"T", videoId:"kZ43HFDYiPI", guideId:"h0vlgXPwRuo"},
+  {name:"孤兒淚", artist:"洪榮宏", lang:"T", videoId:"IZIKU6IlRVs", guideId:"oNvCW_HDMhQ"},
+  {name:"離別的月台票", artist:"洪榮宏", lang:"T", videoId:"", guideId:"tto2UHLSmIs"},
+  {name:"挽仙桃", artist:"洪榮宏", lang:"T", videoId:"7JhL_gLMeck", guideId:"UPzFVvu87Ek"},
+  {name:"風真透", artist:"陳雷", lang:"T", videoId:"HPW33CKfgSM", guideId:"CCh5ZxSRJZg"},
+  {name:"往事就是我的安慰", artist:"陳雷", lang:"T", videoId:"p1AJYrjX2As", guideId:"7BUFL29qUks"},
+  {name:"戀戀戀", artist:"陳雷", lang:"T", videoId:"58eI-XRmEWg", guideId:"8xncBb9t8ZU"},
+  {name:"誰人甲我比", artist:"陳雷", lang:"T", videoId:"", guideId:"yT6grwgVyXE"},
+  {name:"歡喜來恰恰", artist:"陳雷", lang:"T", videoId:"EQFmBThkupM", guideId:"dOoOiJf7Gqw"},
+  {name:"有影無", artist:"陳雷", lang:"T", videoId:"QcC8sobitf8", guideId:"ONOnzxHSmes"},
+  {name:"姐姐", artist:"謝金燕", lang:"T", videoId:"i9BKCj3rxB8", guideId:"JgWKT6X2JEA"},
+  {name:"嗶嗶嗶", artist:"謝金燕", lang:"T", videoId:"gO8C086p_o4", guideId:"ljOjZ9vSMQE"},
+  {name:"練舞功", artist:"謝金燕", lang:"T", videoId:"vq4-MBdEDe8", guideId:"EBBw4fBZRTg"},
+  {name:"一級棒", artist:"謝金燕", lang:"T", videoId:"fxhSde2UfpU", guideId:"ERiUCvQF0Lw"},
+  {name:"含淚跳恰恰", artist:"謝金燕", lang:"T", videoId:"0YjvrLYDVOE", guideId:"0RDR7bJpcbA"},
+  {name:"造飛機", artist:"謝金燕", lang:"T", videoId:"THT0gt4VKDI", guideId:"zkzMiEgdrvs"},
+  {name:"月彎彎", artist:"謝金燕", lang:"T", videoId:"BewIdQKmtKI", guideId:"E4Ckq0S_KIo"},
+  {name:"愛情的騙子我問你", artist:"謝金燕", lang:"T", videoId:"P7NMDpcuBLw", guideId:"xvI3f-9-nXE"},
+  {name:"錯愛", artist:"龍千玉", lang:"T", videoId:"1OCZsij6IkI", guideId:"b3OyNsM-vvk"},
+  {name:"一生的愛", artist:"龍千玉", lang:"T", videoId:"", guideId:"zDW2SklvIcM"},
+  {name:"紅塵情歌", artist:"龍千玉", lang:"T", videoId:"", guideId:"ICUEZId1pJk"},
+  {name:"等待舞伴", artist:"龍千玉", lang:"T", videoId:"", guideId:"FwcRm1yEG5k"},
+  {name:"辣妹駕到", artist:"張秀卿", lang:"T", videoId:"", guideId:"Hp2NFHLu9fs"},
+  {name:"無人熟識", artist:"張秀卿", lang:"T", videoId:"hG2Mojz8Sr4", guideId:"H8cw5BtOy3Y"},
+  {name:"車站", artist:"張秀卿", lang:"T", videoId:"cZOtG-B6DOk", guideId:"FR0rrWNtYYk"},
+  {name:"孤女的願望", artist:"張秀卿", lang:"T", videoId:"", guideId:"2u3_oAHZPJI"},
+  {name:"秘密情人", artist:"孫淑媚", lang:"T", videoId:"NSXWdmBAJOI", guideId:"iUEEUn61r-8"},
+  {name:"愛情的酒攏袂退", artist:"孫淑媚", lang:"T", videoId:"", guideId:"pg3WCaHEHrk"},
+  {name:"傷心酒店", artist:"孫淑媚", lang:"T", videoId:"6410P9NSR3s", guideId:"dtuDP29hG2M"},
+  {name:"酒是舞伴你是生命", artist:"曾心梅", lang:"T", videoId:"BTwVqFYdXtI", guideId:"7_lMG1tShXM"},
+  {name:"傷心的所在", artist:"曾心梅", lang:"T", videoId:"", guideId:"LIsfw4J-ruU"},
+  {name:"車站", artist:"曾心梅", lang:"T", videoId:"3Iwp8eMxLgA", guideId:"IT0q_OY7noI"},
+  {name:"感情放一邊", artist:"曾心梅", lang:"T", videoId:"EUkZyHEFqA0", guideId:"rfV2Db3glzY"},
+  {name:"歡喜就好", artist:"曾心梅", lang:"T", videoId:"lOyPTEfHFd8", guideId:"h-gD6GsLP6s"},
+  {name:"紅塵情歌", artist:"曾心梅", lang:"T", videoId:"PYKL30_P1Kg", guideId:"BIWWraG1OJY"},
+  {name:"抱一個", artist:"曹雅雯", lang:"T", videoId:"", guideId:"vMIUk11edEU"},
+  {name:"愛人啊", artist:"曹雅雯", lang:"T", videoId:"iyZTeHGs4l0", guideId:"tYB-YOL6ckE"},
+  {name:"心愛的", artist:"曹雅雯", lang:"T", videoId:"kUFodwuFbcs", guideId:"Wfb-HIUfhpY"},
+  {name:"棉照被", artist:"許富凱", lang:"T", videoId:"WG20wg-Yu6Q", guideId:"VcetABdLX9I"},
+  {name:"傷心雨那落", artist:"許富凱", lang:"T", videoId:"", guideId:"qhKa8O5rRUo"},
+  {name:"男人情女人心", artist:"許富凱", lang:"T", videoId:"", guideId:"wLq8mMT1dJI"},
+  {name:"往事甭提起", artist:"許富凱", lang:"T", videoId:"", guideId:"UHxsIAja6VM"},
+  {name:"愛你無條件", artist:"許富凱", lang:"T", videoId:"_jKODrnZsrk", guideId:"ylt53rDmAJk"},
+  {name:"親愛的無情孫", artist:"茄子蛋", lang:"T", videoId:"pPsrLNZd3TI", guideId:"UXHTGeGkZwU"},
+  {name:"愛情你比我想的閣較偉大", artist:"茄子蛋", lang:"T", videoId:"QhJ5t76pbq0", guideId:"2aSvnBOvbfM"},
+  {name:"浪子的路", artist:"茄子蛋", lang:"T", videoId:"L3Yd4x5Fj-s", guideId:"H5iAG56dUwE"},
+  {name:"癡情的男子漢", artist:"玖壹壹", lang:"T", videoId:"Wy2sRHu0D54", guideId:"czueWmzBGEU"},
+  {name:"9453", artist:"玖壹壹", lang:"T", videoId:"Lpv86bUg1x0", guideId:"krSAMwaTSoo"},
+  {name:"來個蹦蹦", artist:"玖壹壹", lang:"T", videoId:"zm9QSSVUHig", guideId:"i4IAfibcbNM"},
+  {name:"打鐵", artist:"玖壹壹", lang:"T", videoId:"iU6TFaNBls0", guideId:"lTjT6FF1m-g"},
+  {name:"嘻哈庄腳情", artist:"玖壹壹", lang:"T", videoId:"YZOFFjCXaB8", guideId:"rAv_BRui9ls"},
+  {name:"五月十一彼下埔", artist:"沈文程", lang:"T", videoId:"5_8Fu13Ojy0", guideId:"9okAu51gq-U"},
+  {name:"漂泊的七逃人", artist:"沈文程", lang:"T", videoId:"", guideId:"db5DAFWjU1U"},
+  {name:"心事誰人知", artist:"沈文程", lang:"T", videoId:"jgoMoRtPkGk", guideId:"pjmSkRfJr-c"},
+  {name:"舊情也綿綿", artist:"沈文程", lang:"T", videoId:"c1Z5KAMueQ8", guideId:"5AjqL0NQ0aQ"},
+  {name:"來去台東", artist:"沈文程", lang:"T", videoId:"N5KNXKLw7o8", guideId:"K-Y7DdLFMUU"},
+  {name:"行船的人", artist:"陳一郎", lang:"T", videoId:"y9iKCsOH-QI", guideId:"fyxUQMyFlsI"},
+  {name:"紅燈碼頭", artist:"陳一郎", lang:"T", videoId:"imdtD3tOohI", guideId:"tcYaQqxKrFs"},
+  {name:"心事誰人知", artist:"陳一郎", lang:"T", videoId:"9jvKnJkTNp0", guideId:"Xcf3ux4QSUk"},
+  {name:"舊情也綿綿", artist:"陳一郎", lang:"T", videoId:"", guideId:"VOmJ9Ff0OYo"},
+  {name:"黃昏的故鄉", artist:"文夏", lang:"T", videoId:"7iWoRv-kkRA", guideId:"1iGX_y7aRYI"},
+  {name:"媽媽請你也保重", artist:"文夏", lang:"T", videoId:"Eh6GdJPlheU", guideId:"fiGAE4IAPrg"},
+  {name:"孤女的願望", artist:"文夏", lang:"T", videoId:"xwolL7_WFTo", guideId:"n5-Um94oGXk"},
+  {name:"車站", artist:"文夏", lang:"T", videoId:"4cEfHUDQpKw", guideId:"ZaEBrtbHI7Q"},
+  {name:"傷心酒店", artist:"文夏", lang:"T", videoId:"Jl0CAEZn9II", guideId:"VwNZ4en7SmE"},
+  {name:"思慕的人", artist:"洪一峰", lang:"T", videoId:"HBtUfloCJCE", guideId:"ahFdTXtxY7k"},
+  {name:"舊皮箱的流浪兒", artist:"洪一峰", lang:"T", videoId:"", guideId:"AYIRMQUcQNw"},
+  {name:"淡水河邊", artist:"洪一峰", lang:"T", videoId:"", guideId:"J1ydKH77SAA"},
+  {name:"相思雨", artist:"洪一峰", lang:"T", videoId:"5coanx2Cvgw", guideId:"_V4swID4O7k"},
+  {name:"孤兒淚", artist:"洪一峰", lang:"T", videoId:"CigqJoxa2wM", guideId:"ZiOJhsepabg"},
+  {name:"媽媽", artist:"洪一峰", lang:"T", videoId:"", guideId:"hiLcftQB0No"},
+  {name:"望春風", artist:"鄧麗君", lang:"T", videoId:"", guideId:"at48EdKeIR0"},
+  {name:"雨夜花", artist:"鄧麗君", lang:"T", videoId:"FepVFb2kTOI", guideId:"X2gaV4qWv1w"},
+  {name:"四季紅", artist:"鄧麗君", lang:"T", videoId:"VVQAj6hl63Y", guideId:"P_0vgHZDRoM"},
+  {name:"月夜愁", artist:"鄧麗君", lang:"T", videoId:"5aPnXbACvNk", guideId:"yM4or8e4A8s"},
+  {name:"望你早歸", artist:"鄧麗君", lang:"T", videoId:"hbgJ7VSHcYU", guideId:"8qy97fKwcBo"},
+  {name:"雙人枕頭", artist:"江蕙", lang:"T", videoId:"gIihMY8UTic", guideId:"Nv18SXWzIwc"},
+  {name:"雪中紅", artist:"蔡小虎", lang:"T", videoId:"LxsOH_ddwBk", guideId:"ELhE733j3N8"},
+  {name:"月亮代表我的心", artist:"鄧麗君", lang:"M", videoId:"KgYFImuU8wM", guideId:"mOBGmOnVHlE"},
+  {name:"甜蜜蜜", artist:"鄧麗君", lang:"M", videoId:"jS-4n5UWtq4", guideId:"9HMZ9FOHZ3M"},
+  {name:"小城故事", artist:"鄧麗君", lang:"M", videoId:"2uotuTqUvcE", guideId:"Bgi5f_0atGE"},
+  {name:"何日君再來", artist:"鄧麗君", lang:"M", videoId:"un8oucrFMxI", guideId:"5K5tg6DJr-E"},
+  {name:"夜來香", artist:"鄧麗君", lang:"M", videoId:"qLmMHvxPRKY", guideId:"eNq-GzHlKFM"},
+  {name:"我只在乎你", artist:"鄧麗君", lang:"M", videoId:"kwuPEjAFpwA", guideId:"S4k1JWiwQWM"},
+  {name:"漫步人生路", artist:"鄧麗君", lang:"M", videoId:"ipC6GN3V9Xg", guideId:"uG9iM5x38MI"},
+  {name:"恰似你的溫柔", artist:"鄧麗君", lang:"M", videoId:"tHnzC4wZYr4", guideId:"TRkwQr-NOq8"},
+  {name:"但願人長久", artist:"鄧麗君", lang:"M", videoId:"LdflkXrelDw", guideId:"ASfyDIZLgY8"},
+  {name:"千言萬語", artist:"鄧麗君", lang:"M", videoId:"if0fWdJ89CI", guideId:"4n4sjOm8OsE"},
+  {name:"掌聲響起", artist:"鳳飛飛", lang:"M", videoId:"WP6bz93ANZ0", guideId:"HNXnSksQ8sE"},
+  {name:"追夢人", artist:"鳳飛飛", lang:"M", videoId:"-84lnOdYgDc", guideId:"3eCU7D0zGSs"},
+  {name:"我是一片雲", artist:"鳳飛飛", lang:"M", videoId:"MAOChpJfUXw", guideId:"utEl0GsOcQg"},
+  {name:"雁兒在林梢", artist:"鳳飛飛", lang:"M", videoId:"uhbhdckZdYY", guideId:"6Zq5KR_k_dk"},
+  {name:"楓葉情", artist:"鳳飛飛", lang:"M", videoId:"46ZgoVNHvW8", guideId:"JQe9k2ddbsE"},
+  {name:"流水年華", artist:"鳳飛飛", lang:"M", videoId:"T5TnbAMzzE4", guideId:"qRGBrGx4AhA"},
+  {name:"好好愛我", artist:"鳳飛飛", lang:"M", videoId:"", guideId:"yfDklUuSxA0"},
+  {name:"愛你在心口難開", artist:"鳳飛飛", lang:"M", videoId:"jrfE3w-Wc1s", guideId:"lWIYQHAZ09Q"},
+  {name:"一剪梅", artist:"費玉清", lang:"M", videoId:"eKo8VF5-pEc", guideId:"_8p_2fJZW0M"},
+  {name:"晚安曲", artist:"費玉清", lang:"M", videoId:"6VAigXNFc3A", guideId:"4bXejegmjuI"},
+  {name:"夢駝鈴", artist:"費玉清", lang:"M", videoId:"UKtS0bBfylE", guideId:"PHzVvAm8ZXw"},
+  {name:"送你一把泥土", artist:"費玉清", lang:"M", videoId:"WXbge3w6V7Y", guideId:"8nnCjPb77HE"},
+  {name:"挑夫", artist:"費玉清", lang:"M", videoId:"38ojnxoV2gk", guideId:"SXG_I8PxtZQ"},
+  {name:"變色的長城", artist:"費玉清", lang:"M", videoId:"k8aG6UFqMjA", guideId:"8I_rFzFJ9TU"},
+  {name:"相思比夢長", artist:"費玉清", lang:"M", videoId:"4avIERym1_w", guideId:"N07NM4feopY"},
+  {name:"青花瓷", artist:"周杰倫", lang:"M", videoId:"-w0vvzJpptQ", guideId:"euMxmPBmT1I"},
+  {name:"告白氣球", artist:"周杰倫", lang:"M", videoId:"OGqa56nhl0A", guideId:"1Ck3OkrIR1s"},
+  {name:"等你下課", artist:"周杰倫", lang:"M", videoId:"sCaB8JeXrSg", guideId:"YL8Z78av-Bs"},
+  {name:"說好不哭", artist:"周杰倫", lang:"M", videoId:"PrxH8VnX9CU", guideId:"Cgqpw5kfqU0"},
+  {name:"紅塵客棧", artist:"周杰倫", lang:"M", videoId:"y6i14sdiDJI", guideId:"QL4_Wn3ep8o"},
+  {name:"菊花台", artist:"周杰倫", lang:"M", videoId:"_AY1ukIKiuU", guideId:"9GCUMPURM_4"},
+  {name:"千里之外", artist:"周杰倫", lang:"M", videoId:"g8AmCLQ0FJc", guideId:"UIYonHWyXus"},
+  {name:"雙截棍", artist:"周杰倫", lang:"M", videoId:"1uOmV573Ojs", guideId:"j5sTKJeTeqs"},
+  {name:"戀愛ing", artist:"五月天", lang:"M", videoId:"AeoV5OA5m0A", guideId:"iCf5URnHuvY"},
+  {name:"派對動物", artist:"五月天", lang:"M", videoId:"Iwk3gZEtW5I", guideId:"YPQfH7Q1Ezg"},
+  {name:"傷心的人別聽慢歌", artist:"五月天", lang:"M", videoId:"nmkGxhv3Zk8", guideId:"T5bUTwGDu5k"},
+  {name:"乾杯", artist:"五月天", lang:"M", videoId:"w54nmclWep8", guideId:"YAh0WscemSE"},
+  {name:"後來的我們", artist:"五月天", lang:"M", videoId:"ci--KAAeW4Q", guideId:"_CQ4WVuDxAI"},
+  {name:"擁抱", artist:"五月天", lang:"M", videoId:"TDVebv3Y3LE", guideId:"awxknMBShRg"},
+  {name:"人生海海", artist:"五月天", lang:"M", videoId:"j3kBoIGuJBU", guideId:"yarOcdANK50"},
+  {name:"你不是真正的快樂", artist:"五月天", lang:"M", videoId:"CTrxNYrmyM8", guideId:"ENcq2dFyCik"},
+  {name:"夏夜晚風", artist:"伍佰", lang:"M", videoId:"I6XtVEeJpMw", guideId:"CcS0Q7v_q4w"},
+  {name:"愛你一萬年", artist:"伍佰", lang:"M", videoId:"MNh8PZbAVfs", guideId:"K8FGrTZq6B8"},
+  {name:"白鴿", artist:"伍佰", lang:"M", videoId:"9-jp2QchEyY", guideId:"sXU0wOeqX3s"},
+  {name:"樹枝孤鳥", artist:"伍佰", lang:"M", videoId:"EYfhHZk4N6U", guideId:"LC1xeyn7t04"},
+  {name:"牽掛", artist:"伍佰", lang:"M", videoId:"1YOaXqe3kso", guideId:"iaOFepRhEeY"},
+  {name:"夢醒時分", artist:"伍佰", lang:"M", videoId:"uu23JBjHgbY", guideId:"m9Y5z5sYm3s"},
+  {name:"記得", artist:"張惠妹", lang:"M", videoId:"ZeX05EfBHso", guideId:"8NTo9iUg70U"},
+  {name:"勇敢", artist:"張惠妹", lang:"M", videoId:"U1V-oHL8W2g", guideId:"DWy5TV2gR5M"},
+  {name:"聽海", artist:"張惠妹", lang:"M", videoId:"t171b1URj4Q", guideId:"kG3icESTscM"},
+  {name:"剪愛", artist:"張惠妹", lang:"M", videoId:"", guideId:"1gpkGkHX7kM"},
+  {name:"哭不出來", artist:"張惠妹", lang:"M", videoId:"os2s2TYbzoA", guideId:"TN4zgS5gEzw"},
+  {name:"原來你什麼都不要", artist:"張惠妹", lang:"M", videoId:"tll1uZifhs0", guideId:"L-ATKywgXQU"},
+  {name:"我可以抱你嗎", artist:"張惠妹", lang:"M", videoId:"L84KDkxwEoI", guideId:"oj3NFUBO1U8"},
+  {name:"三天三夜", artist:"張惠妹", lang:"M", videoId:"uHx_lmVwjyo", guideId:"NFHb0OwmE-0"},
+  {name:"日不落", artist:"蔡依林", lang:"M", videoId:"q_nvb-Grzh8", guideId:"1GA8z-Wliew"},
+  {name:"舞孃", artist:"蔡依林", lang:"M", videoId:"hSemRak7mQs", guideId:"XbkbEdF58Jc"},
+  {name:"倒帶", artist:"蔡依林", lang:"M", videoId:"Mu2Qrzf73Fg", guideId:"hnHpYU7uQ0s"},
+  {name:"說愛你", artist:"蔡依林", lang:"M", videoId:"", guideId:"ozGt_hQcOtk"},
+  {name:"檸檬草的味道", artist:"蔡依林", lang:"M", videoId:"uM0l0ermJeA", guideId:"ql3YW0pMk78"},
+  {name:"假裝", artist:"蔡依林", lang:"M", videoId:"ynTFI4BvEf0", guideId:"-oQgztW4KNA"},
+  {name:"特務J", artist:"蔡依林", lang:"M", videoId:"9PPBp5Lyp_M", guideId:"yigNq-k6WIM"},
+  {name:"玫瑰少年", artist:"蔡依林", lang:"M", videoId:"b6h25CJSRc4", guideId:"NoQL1cw92XU"},
+  {name:"江南", artist:"林俊傑", lang:"M", videoId:"X3utks1oAfE", guideId:"3f0yjEsN-4M"},
+  {name:"曹操", artist:"林俊傑", lang:"M", videoId:"bmICbFABOwc", guideId:"fPYYS09lAjg"},
+  {name:"不為誰而作的歌", artist:"林俊傑", lang:"M", videoId:"L9-xMp39wvE", guideId:"cxm72aPJPzc"},
+  {name:"修煉愛情", artist:"林俊傑", lang:"M", videoId:"GI7wzhpwwLM", guideId:"LWV-f6dMN3Q"},
+  {name:"她說", artist:"林俊傑", lang:"M", videoId:"r5XKS8cubMI", guideId:"2xc_jeWxuiE"},
+  {name:"可惜沒如果", artist:"林俊傑", lang:"M", videoId:"Nn6sT0lNuq0", guideId:"YYTtL4V7H3Y"},
+  {name:"一千年以後", artist:"林俊傑", lang:"M", videoId:"B-NGqxEYt8c", guideId:"_JodgHuf6gU"},
+  {name:"小酒窩", artist:"林俊傑", lang:"M", videoId:"sT5HE2TyQtw", guideId:"F5XqqfkHaMo"},
+  {name:"十年", artist:"陳奕迅", lang:"M", videoId:"lYd1UHyEDzQ", guideId:"5EWIh3msNdU"},
+  {name:"淘汰", artist:"陳奕迅", lang:"M", videoId:"-p56ceISmnQ", guideId:"Gz6My3Zpz2I"},
+  {name:"愛情轉移", artist:"陳奕迅", lang:"M", videoId:"VP6y0MvHE8A", guideId:"0lhfgaZ-gLY"},
+  {name:"富士山下", artist:"陳奕迅", lang:"M", videoId:"z9oXg-In_Pg", guideId:"XsavlB1NPz0"},
+  {name:"浮誇", artist:"陳奕迅", lang:"M", videoId:"Q0a09G1FRX0", guideId:"wTr47SV7N9Y"},
+  {name:"好久不見", artist:"陳奕迅", lang:"M", videoId:"aQ1PAjluA2g", guideId:"Ml87u43UdbU"},
+  {name:"你的背包", artist:"陳奕迅", lang:"M", videoId:"QmKmxQ6jkRU", guideId:"s3AmqV6VlE0"},
+  {name:"吻別", artist:"張學友", lang:"M", videoId:"fcnR98E-ekE", guideId:"sGUw3c1piSo"},
+  {name:"祝福", artist:"張學友", lang:"M", videoId:"TeBocBRMmwM", guideId:"GxEQoxSUZ44"},
+  {name:"一路上有你", artist:"張學友", lang:"M", videoId:"M9bvLM3AObI", guideId:"4NrGGbLy0ww"},
+  {name:"每天愛你多一些", artist:"張學友", lang:"M", videoId:"dZB8pEclS6c", guideId:"bXohQYcalos"},
+  {name:"頭髮亂了", artist:"張學友", lang:"M", videoId:"if4qme4f2XI", guideId:"9KaVyfz9gWs"},
+  {name:"餓狼傳說", artist:"張學友", lang:"M", videoId:"wQhwn8mLHEA", guideId:"q9oA0JKpEOI"},
+  {name:"遙遠的她", artist:"張學友", lang:"M", videoId:"7kY2bQOdzO8", guideId:"62wkfrpCxtg"},
+  {name:"情書", artist:"張學友", lang:"M", videoId:"mBz_M157HI0", guideId:"dox8ET6UrL8"},
+  {name:"你最珍貴", artist:"張學友", lang:"M", videoId:"bvdSAYF-zkI", guideId:"hyxaqW-LkHQ"},
+  {name:"忘情水", artist:"劉德華", lang:"M", videoId:"oIWXLEQHLFM", guideId:"ntp18jxPalY"},
+  {name:"冰雨", artist:"劉德華", lang:"M", videoId:"WUwsDIVURXY", guideId:"90zAJ4tFSy8"},
+  {name:"天意", artist:"劉德華", lang:"M", videoId:"Un3fAhkchJU", guideId:"uiODDLq89GM"},
+  {name:"中國人", artist:"劉德華", lang:"M", videoId:"w4RxKQEQGog", guideId:"A3b40ZOxQRE"},
+  {name:"謝謝你的愛", artist:"劉德華", lang:"M", videoId:"DgJl4TGHs0g", guideId:"zA9Z0tIhbAs"},
+  {name:"來生緣", artist:"劉德華", lang:"M", videoId:"EjCj782YLOg", guideId:"wGeNDheWeGI"},
+  {name:"一起走過的日子", artist:"劉德華", lang:"M", videoId:"DnALAN-wKaA", guideId:"I2KZULbeM5M"},
+  {name:"笨小孩", artist:"劉德華", lang:"M", videoId:"HTEkqrkBABM", guideId:"XmVKUffXOVY"},
+  {name:"紅豆", artist:"王菲", lang:"M", videoId:"GM4RjoA2pIw", guideId:"6K10it7QHDY"},
+  {name:"傳奇", artist:"王菲", lang:"M", videoId:"Rv54siz1jf4", guideId:"kSeevdvySHg"},
+  {name:"我願意", artist:"王菲", lang:"M", videoId:"0aPhDggNmjs", guideId:"teatPexzkIY"},
+  {name:"棋子", artist:"王菲", lang:"M", videoId:"JeOu27ogMFA", guideId:"3KL0b9_YR6o"},
+  {name:"容易受傷的女人", artist:"王菲", lang:"M", videoId:"oZ8NBZPajwo", guideId:"Qy0-9l7jRhw"},
+  {name:"執迷不悔", artist:"王菲", lang:"M", videoId:"AsnlBkevn2U", guideId:"zQiacbUDL2E"},
+  {name:"天空", artist:"王菲", lang:"M", videoId:"_VEf0lc7Pds", guideId:"AvYA_BmijGA"},
+  {name:"乘客", artist:"王菲", lang:"M", videoId:"UT1nSoP3OPM", guideId:"b6MPxEv_2cg"},
+  {name:"逆光", artist:"孫燕姿", lang:"M", videoId:"3OUb6MNheM4", guideId:"Mf0zmwt-ScU"},
+  {name:"綠光", artist:"孫燕姿", lang:"M", videoId:"SklADDUTCwM", guideId:"pztQtHvZkRc"},
+  {name:"開始懂了", artist:"孫燕姿", lang:"M", videoId:"pHYpIcXn4yM", guideId:"h5eRbbOnPRc"},
+  {name:"神奇", artist:"孫燕姿", lang:"M", videoId:"pNvIBEuowfY", guideId:"O_c-xIop954"},
+  {name:"風箏", artist:"孫燕姿", lang:"M", videoId:"y6ZUa_ThJUI", guideId:"a8KMIwG4usA"},
+  {name:"很好", artist:"孫燕姿", lang:"M", videoId:"D1pNbPN_8ls", guideId:"40rA_eyGvcU"},
+  {name:"勇氣", artist:"梁靜茹", lang:"M", videoId:"AwhCbQZ8Afw", guideId:"gFk-E-S2GQQ"},
+  {name:"分手快樂", artist:"梁靜茹", lang:"M", videoId:"P2SCcVDYSzU", guideId:"DEBXgmqrEX0"},
+  {name:"寧夏", artist:"梁靜茹", lang:"M", videoId:"1Bsgi3jW5vU", guideId:"mHDHWTVv2Jk"},
+  {name:"暖暖", artist:"梁靜茹", lang:"M", videoId:"3JkP9rdA-Wo", guideId:"-4a75q3VxFI"},
+  {name:"可惜不是你", artist:"梁靜茹", lang:"M", videoId:"gN7KE40YKDs", guideId:"SvY50YBvQvw"},
+  {name:"崇拜", artist:"梁靜茹", lang:"M", videoId:"RgzCjM4_r2Q", guideId:"ybb0XSi2lOA"},
+  {name:"會呼吸的痛", artist:"梁靜茹", lang:"M", videoId:"j9QwEKHjdJo", guideId:"gGtgK0_EY28"},
+  {name:"小手拉大手", artist:"梁靜茹", lang:"M", videoId:"Zf8SUqpVBEk", guideId:"fz6R-uOG0h8"},
+  {name:"小幸運", artist:"田馥甄", lang:"M", videoId:"htOpOJ3jv-4", guideId:"sUi1ov7h73E"},
+  {name:"魔鬼中的天使", artist:"田馥甄", lang:"M", videoId:"ie8vr4Oo7R8", guideId:"L4hGpEqcqfE"},
+  {name:"你就不要想起我", artist:"田馥甄", lang:"M", videoId:"F1lNvSPi4Fc", guideId:"RxeWpaNmyXg"},
+  {name:"寂寞寂寞就好", artist:"田馥甄", lang:"M", videoId:"ZzBcsbG2Lu4", guideId:"uikCs0lGLSY"},
+  {name:"還是要幸福", artist:"田馥甄", lang:"M", videoId:"yDyxKmWzBgo", guideId:"6rQhKUoHGOo"},
+  {name:"無人知曉", artist:"田馥甄", lang:"M", videoId:"uM-oHq9U7Ik", guideId:"g1LO60hXI6U"},
+  {name:"你，好不好", artist:"周興哲", lang:"M", videoId:"MaX3GZIBb7w", guideId:"kSdAUS3gZrc"},
+  {name:"怎麼了", artist:"周興哲", lang:"M", videoId:"wpc89JqlHLM", guideId:"MaZ-PJA4AHc"},
+  {name:"以後別做朋友", artist:"周興哲", lang:"M", videoId:"75oWqWxQiWI", guideId:"RfAOMqOF45Q"},
+  {name:"永不失聯的愛", artist:"周興哲", lang:"M", videoId:"VoAuvsuOx2g", guideId:"CFNYvttxw1k"},
+  {name:"如果雨之後", artist:"周興哲", lang:"M", videoId:"NQtnyMAW4sY", guideId:"9RLBAQs-zlM"},
+  {name:"摯友", artist:"周興哲", lang:"M", videoId:"POqFkNLDeBo", guideId:"Pc1P1Dkeoiw"},
+  {name:"披星戴月的想你", artist:"告五人", lang:"M", videoId:"1noCGRlZXFI", guideId:"lSg2ajAqAug"},
+  {name:"愛人錯過", artist:"告五人", lang:"M", videoId:"Ww-FKMs2ZAs", guideId:"AeA12ijQdcI"},
+  {name:"在這座城市遺失了你", artist:"告五人", lang:"M", videoId:"NuGSlx8vXRs", guideId:"iCg-lsKXhMU"},
+  {name:"好不容易", artist:"告五人", lang:"M", videoId:"XhiBNew6uBY", guideId:"BIRTodZIKKI"},
+  {name:"唯一", artist:"告五人", lang:"M", videoId:"gHyu_dDELBw", guideId:"Xtc2jzI5CBI"},
+  {name:"帶我去找夜生活", artist:"告五人", lang:"M", videoId:"ofM5aX9oo10", guideId:"W9Fq1HC_5hg"},
+  {name:"麻雀", artist:"李榮浩", lang:"M", videoId:"dci2VkiMFGM", guideId:"97RukQ4xWI8"},
+  {name:"年少有為", artist:"李榮浩", lang:"M", videoId:"7CjkiP4ItrY", guideId:"_o6TMgEIUd4"},
+  {name:"李白", artist:"李榮浩", lang:"M", videoId:"r-okPldJqXo", guideId:"iSrF_LssjNE"},
+  {name:"模特", artist:"李榮浩", lang:"M", videoId:"Z3_lXY8_e_k", guideId:"2P8aJVl_LN0"},
+  {name:"不將就", artist:"李榮浩", lang:"M", videoId:"vzMTePYvwkc", guideId:"a9ot-Fa9KHk"},
+  {name:"戒菸", artist:"李榮浩", lang:"M", videoId:"Y3KglTQQTrs", guideId:"V7hJgBcRDwM"},
+  {name:"老街", artist:"李榮浩", lang:"M", videoId:"R21yyv4WjlU", guideId:"K5zFYItVhy8"},
+  {name:"演員", artist:"薛之謙", lang:"M", videoId:"2i4pIPN3t9c", guideId:"XaN3kUz4KSw"},
+  {name:"紳士", artist:"薛之謙", lang:"M", videoId:"pJCO7dTMV44", guideId:"7b8OaEVvDlY"},
+  {name:"剛剛好", artist:"薛之謙", lang:"M", videoId:"YB-Mv6i_Uic", guideId:"usbb5vvdRfg"},
+  {name:"認真的雪", artist:"薛之謙", lang:"M", videoId:"oSFidv1H9uU", guideId:"nPRuBBT71dE"},
+  {name:"意外", artist:"薛之謙", lang:"M", videoId:"5CeI6BCfnOw", guideId:"kncnIeWn4Y4"},
+  {name:"曖昧", artist:"薛之謙", lang:"M", videoId:"B9qQOJNInfI", guideId:"FUF5l2nD2Tc"},
+  {name:"動物世界", artist:"薛之謙", lang:"M", videoId:"AXu18EAguuE", guideId:"GyF92UtHKpk"},
+  {name:"光年之外", artist:"鄧紫棋", lang:"M", videoId:"cKGtgl8tPAs", guideId:"Xak4xeMRI2k"},
+  {name:"泡沫", artist:"鄧紫棋", lang:"M", videoId:"5zupeoaVsXY", guideId:"1ylEeUI549o"},
+  {name:"喜歡你", artist:"鄧紫棋", lang:"M", videoId:"Oj_6S3Kp_1A", guideId:"4OqXWzekVw4"},
+  {name:"再見", artist:"鄧紫棋", lang:"M", videoId:"QMHlaLe4kVA", guideId:"jvDI-KS6Qj8"},
+  {name:"來自天堂的魔鬼", artist:"鄧紫棋", lang:"M", videoId:"vawwX-aJCDQ", guideId:"FWtbGkpdoP4"},
+  {name:"倒數", artist:"鄧紫棋", lang:"M", videoId:"qhm5Clv8Uwo", guideId:"qy6KDLu8k8c"},
+  {name:"句號", artist:"鄧紫棋", lang:"M", videoId:"SSSkBKz1Jq0", guideId:"7XlqcS6B7WA"},
+  {name:"給我一個理由忘記", artist:"A-Lin", lang:"M", videoId:"7TdDAhrqBfY", guideId:"pcc3k5f3kf8"},
+  {name:"失戀無罪", artist:"A-Lin", lang:"M", videoId:"wyDrjzSOkbk", guideId:"y68lGlJufE4"},
+  {name:"有一種悲傷", artist:"A-Lin", lang:"M", videoId:"HLeYstS-7_A", guideId:"dYJilJzg4pE"},
+  {name:"摯友", artist:"A-Lin", lang:"M", videoId:"nUByZUB8XHI", guideId:"j5ett_0T9Ac"},
+  {name:"我不離開", artist:"A-Lin", lang:"M", videoId:"jAdu9JpZNFY", guideId:"MUvEZYTuAWw"},
+  {name:"一直走", artist:"A-Lin", lang:"M", videoId:"", guideId:"2q0M6emwgJA"},
+  {name:"王妃", artist:"蕭敬騰", lang:"M", videoId:"QywRAU__Fjc", guideId:"MvPiuyli8cg"},
+  {name:"新不了情", artist:"蕭敬騰", lang:"M", videoId:"elsNl9l0ujg", guideId:"3Z-8u_Vvw68"},
+  {name:"只能想念你", artist:"蕭敬騰", lang:"M", videoId:"", guideId:"9nZ2Ds8Nofg"},
+  {name:"海芋戀", artist:"蕭敬騰", lang:"M", videoId:"_Z5OhsjoTQU", guideId:"WPYst5UI5jE"},
+  {name:"皮囊", artist:"蕭敬騰", lang:"M", videoId:"QnfA_N8PnBE", guideId:"WNdB7rBpGhk"},
+  {name:"全是愛", artist:"蕭敬騰", lang:"M", videoId:"", guideId:"EHa1rsVKX2A"},
+  {name:"洋蔥", artist:"楊宗緯", lang:"M", videoId:"nxJW9xgaiB4", guideId:"GkmTrkB2IFw"},
+  {name:"涼涼", artist:"楊宗緯", lang:"M", videoId:"BtFi3xaCKmU", guideId:"tgpjeXIX_pc"},
+  {name:"其實都沒有", artist:"楊宗緯", lang:"M", videoId:"zeYIFunGIIw", guideId:"JWIOULj0fxE"},
+  {name:"空白格", artist:"楊宗緯", lang:"M", videoId:"c0lVDbmx5dA", guideId:"eRzELQBALXQ"},
+  {name:"一次就好", artist:"楊宗緯", lang:"M", videoId:"ZXrjQvwCGeE", guideId:"791yiX10zpw"},
+  {name:"讓", artist:"楊宗緯", lang:"M", videoId:"0caPi3PflvE", guideId:"p8Agxk3VLo8"},
+  {name:"說謊", artist:"林宥嘉", lang:"M", videoId:"lRjmU6KsXpo", guideId:"l3xA7Dgk7s4"},
+  {name:"兜圈", artist:"林宥嘉", lang:"M", videoId:"NKKS9U6o4V0", guideId:"IQM1WxO-OOY"},
+  {name:"成全", artist:"林宥嘉", lang:"M", videoId:"Osi5CTADgtg", guideId:"JfnQ8qtcDyQ"},
+  {name:"心酸", artist:"林宥嘉", lang:"M", videoId:"XLi3DsOJDzY", guideId:"dYJfMFNnioI"},
+  {name:"殘酷月光", artist:"林宥嘉", lang:"M", videoId:"hF--pa-lIX0", guideId:"wJYl7O2ETNU"},
+  {name:"浪費", artist:"林宥嘉", lang:"M", videoId:"Q2AK29VhPog", guideId:"xPEElvm5B3k"},
+  {name:"想自由", artist:"林宥嘉", lang:"M", videoId:"44bdf9ZqQlI", guideId:"nmv_VHgFNX8"},
+  {name:"小情歌", artist:"蘇打綠", lang:"M", videoId:"JXttR65zo7c", guideId:"ef1isxSCtgs"},
+  {name:"無與倫比的美麗", artist:"蘇打綠", lang:"M", videoId:"eQQv6dUxqtY", guideId:"FKSuNtEorcc"},
+  {name:"我好想你", artist:"蘇打綠", lang:"M", videoId:"cp1HN_6-LfU", guideId:"T4CoSOEDCR8"},
+  {name:"頻率", artist:"蘇打綠", lang:"M", videoId:"upN8wDzoQ-o", guideId:"iRpUfDSp1o8"},
+  {name:"近未來", artist:"蘇打綠", lang:"M", videoId:"", guideId:"ufXhlfw2Gmk"},
+  {name:"早點回家", artist:"蘇打綠", lang:"M", videoId:"", guideId:"gCv7SJ8XWfA"},
+  {name:"愛我別走", artist:"張震嶽", lang:"M", videoId:"Zys7IzCOWbA", guideId:"i302Z-p8HBk"},
+  {name:"自由", artist:"張震嶽", lang:"M", videoId:"8s8KAd26GNc", guideId:"dPRUEuzshjk"},
+  {name:"再見", artist:"張震嶽", lang:"M", videoId:"JScl91AFn78", guideId:"NWLQZPXooEI"},
+  {name:"思念是一種病", artist:"張震嶽", lang:"M", videoId:"YJ3lTXW0t10", guideId:"9ei1PUmDz98"},
+  {name:"小宇", artist:"張震嶽", lang:"M", videoId:"USVPDVUeExc", guideId:"fDx4Qb45YaQ"},
+  {name:"路口", artist:"張震嶽", lang:"M", videoId:"XdHX2c6YLf0", guideId:"49xsEr77YCc"},
+  {name:"童年", artist:"羅大佑", lang:"M", videoId:"6SP-xWsqIgQ", guideId:"QHUf-SY8CEo"},
+  {name:"光陰的故事", artist:"羅大佑", lang:"M", videoId:"jtvwwTM5Fcc", guideId:"2VAAhj4HvU8"},
+  {name:"戀曲1980", artist:"羅大佑", lang:"M", videoId:"", guideId:"2nry60MCU8U"},
+  {name:"鹿港小鎮", artist:"羅大佑", lang:"M", videoId:"pfVSIi5ZDH0", guideId:"SuVwPC9apqk"},
+  {name:"亞細亞的孤兒", artist:"羅大佑", lang:"M", videoId:"FWkedy5Xjaw", guideId:"2fqhfVBjeso"},
+  {name:"你的樣子", artist:"羅大佑", lang:"M", videoId:"rUTxhgIZyL4", guideId:"YAZSNlgnm7Y"},
+  {name:"野百合也有春天", artist:"羅大佑", lang:"M", videoId:"oPp0OFbz4_g", guideId:"DtH0GyML6HY"},
+  {name:"山丘", artist:"李宗盛", lang:"M", videoId:"ys0TNRgbpYM", guideId:"rVEMTxg_LrU"},
+  {name:"凡人歌", artist:"李宗盛", lang:"M", videoId:"UTvNFE5AcZQ", guideId:"IJUBNgjp2is"},
+  {name:"鬼迷心竅", artist:"李宗盛", lang:"M", videoId:"lPRWpAx0UJ4", guideId:"KV_5w_apvpw"},
+  {name:"當愛已成往事", artist:"李宗盛", lang:"M", videoId:"9-2_vVhrScY", guideId:"IKA47rEDVSs"},
+  {name:"夢醒時分", artist:"李宗盛", lang:"M", videoId:"y1mWvONHKVw", guideId:"IzWdNuXfDK4"},
+  {name:"領悟", artist:"李宗盛", lang:"M", videoId:"mNmqb_g4dBM", guideId:"-Wij5HHlR6Y"},
+  {name:"愛的代價", artist:"李宗盛", lang:"M", videoId:"X3AkOajBvuI", guideId:"sre44fHAujc"},
+  {name:"漂洋過海來看你", artist:"李宗盛", lang:"M", videoId:"", guideId:"mps1sx1haWI"},
+  {name:"大約在冬季", artist:"齊秦", lang:"M", videoId:"ZJaSDKvkTh0", guideId:"coEdmG9A9IE"},
+  {name:"外面的世界", artist:"齊秦", lang:"M", videoId:"99GPazfZQvY", guideId:"eTMk5RwgFmQ"},
+  {name:"往事隨風", artist:"齊秦", lang:"M", videoId:"a4VmQmiKKJA", guideId:"P_7FUW6LdwE"},
+  {name:"夜夜夜夜", artist:"齊秦", lang:"M", videoId:"-Oq8MlYpXlE", guideId:"C-kf9bW9vaE"},
+  {name:"原來的我", artist:"齊秦", lang:"M", videoId:"JIolpigesIU", guideId:"FLRHQI0koP0"},
+  {name:"不讓我的眼淚陪我過夜", artist:"齊秦", lang:"M", videoId:"zbDasyDV3F8", guideId:"n4JsycSS5s0"},
+  {name:"懸崖", artist:"齊秦", lang:"M", videoId:"igU3AGmaRpU", guideId:"EtFilfd3rrE"},
+  {name:"狼", artist:"齊秦", lang:"M", videoId:"7wmUx6hp0kU", guideId:"3HdYkvj1DYE"},
+  {name:"一場遊戲一場夢", artist:"王傑", lang:"M", videoId:"y5NiAR1TY3o", guideId:"B2S1EngkjQk"},
+  {name:"是否我真的一無所有", artist:"王傑", lang:"M", videoId:"jRLSIL_ORcs", guideId:"bDgWkgQ1oXA"},
+  {name:"忘了你忘了我", artist:"王傑", lang:"M", videoId:"WAViLAeRyFc", guideId:"y5bUCGzw6tY"},
+  {name:"安妮", artist:"王傑", lang:"M", videoId:"IVd353PCS8s", guideId:"VrWRUY-eEFQ"},
+  {name:"她的背影", artist:"王傑", lang:"M", videoId:"qYDn9W6CuGU", guideId:"FHT2iAeCdag"},
+  {name:"傷心1999", artist:"王傑", lang:"M", videoId:"pPv-tvtg0YA", guideId:"TH16qLcC2vU"},
+  {name:"誰明浪子心", artist:"王傑", lang:"M", videoId:"uYGwWMW3K0s", guideId:"GbBiyckeER8"},
+  {name:"英雄淚", artist:"王傑", lang:"M", videoId:"Cu__OViaW4U", guideId:"H8TWK4nZvbM"},
+  {name:"其實你不懂我的心", artist:"童安格", lang:"M", videoId:"3hYmQZW1nmQ", guideId:"CscYdTRohAs"},
+  {name:"明天你是否依然愛我", artist:"童安格", lang:"M", videoId:"VFtjY1a_s14", guideId:"297Wnwsq89M"},
+  {name:"讓生命等候", artist:"童安格", lang:"M", videoId:"HF2b8Hhm5L0", guideId:"Mt0wX0T9B-s"},
+  {name:"把根留住", artist:"童安格", lang:"M", videoId:"vnsQIhhi__0", guideId:"zq5IKhLvTF8"},
+  {name:"夢開始的地方", artist:"童安格", lang:"M", videoId:"n_ksaxRq9pI", guideId:"NqfwmH02Klc"},
+  {name:"花瓣雨", artist:"童安格", lang:"M", videoId:"Fp_zayCvd9A", guideId:"On5ncS9JXCs"},
+  {name:"忘不了", artist:"童安格", lang:"M", videoId:"UZvaD1aEj9Y", guideId:"VKezYcys8l0"},
+  {name:"我的未來不是夢", artist:"張雨生", lang:"M", videoId:"SFB8pVXaA60", guideId:"7aQPP6WAMeg"},
+  {name:"大海", artist:"張雨生", lang:"M", videoId:"wxbRoExHBsU", guideId:"EXaLvBGqQww"},
+  {name:"天天想你", artist:"張雨生", lang:"M", videoId:"m-3GkLSN64k", guideId:"H52_r6pcItI"},
+  {name:"口是心非", artist:"張雨生", lang:"M", videoId:"vZc2o5teMfo", guideId:"BiTdydflAXI"},
+  {name:"我期待", artist:"張雨生", lang:"M", videoId:"MbLQjEVB9dQ", guideId:"ZKfeLGrXrzc"},
+  {name:"帶我去月球", artist:"張雨生", lang:"M", videoId:"", guideId:"j0BXZvcI5IQ"},
+  {name:"一天到晚游泳的魚", artist:"張雨生", lang:"M", videoId:"Y1BSKSUHHWo", guideId:"cFGi7sW9Ubs"},
+  {name:"屋頂", artist:"吳宗憲／溫嵐", lang:"M", videoId:"HWrtU1ir7Fk", guideId:"EBPhKjNcVZ0"},
+  {name:"小酒窩", artist:"林俊傑／蔡卓妍", lang:"M", videoId:"", guideId:"h-woMj_Vt0A"},
+  {name:"涼涼", artist:"楊宗緯／張碧晨", lang:"M", videoId:"wRa2xMDO0vo", guideId:"M7GkL--nb5M"},
+  {name:"因為愛情", artist:"陳奕迅／王菲", lang:"M", videoId:"JKsVO42Ne8c", guideId:"cX5qHk2YmJI"},
+  {name:"明明白白我的心", artist:"成龍／陳淑樺", lang:"M", videoId:"ZsqQgsqaYR8", guideId:"04oFF3mo2Co"},
+  {name:"你最珍貴", artist:"張學友／高慧君", lang:"M", videoId:"oGu-n7Vqz8g", guideId:"UZVRjHi12o8"},
+  {name:"廣島之戀", artist:"莫文蔚／張洪量", lang:"M", videoId:"TbIjL6KXXjk", guideId:"Ucar8PRC2ZU"},
+  {name:"選擇", artist:"林子祥／葉蒨文", lang:"M", videoId:"rSjdaTWOmXM", guideId:"g5BOKO9rs0Q"},
+  {name:"心雨", artist:"毛寧／楊鈺瑩", lang:"M", videoId:"C7h08qlrBgc", guideId:"wgC-1uTy95w"},
+  {name:"雲中月圓", artist:"孫淑媚／王識賢", lang:"T", videoId:"wE77XcVRQ4E", guideId:"32TLkbV1Guw"},
+  {name:"男人情女人心", artist:"蔡小虎／龍千玉", lang:"T", videoId:"dcU3Mci4YwA", guideId:"2a1pZkEAWmg"},
+  {name:"愛你無條件", artist:"龍千玉／蔡小虎", lang:"T", videoId:"IaZRSNsIg8I", guideId:"iuLephSSRBQ"},
+  {name:"雪中紅", artist:"龍千玉／蔡小虎", lang:"T", videoId:"v79Jo-Cy90k", guideId:"fp9HRyHoD7I"}
 ];
 var ARTIST_GROUPS = [
-  {title:"台語歌星", artists:["江蕙","黃乙玲","葉啟田","翁立友","黃妃","王識賢","茄子蛋","曾瑋中","邱軍","黃奇斌"]},
-  {title:"國語歌星", artists:["周杰倫","伍佰","五月天","孫燕姿","李聖傑","陳勢安","李佳薇","艾薇","盧廣仲","李榮浩"]}
+  {title:"台語歌星", artists:["江蕙", "黃乙玲", "葉啟田", "翁立友", "黃妃", "王識賢", "茄子蛋", "曾瑋中", "邱軍", "黃奇斌", "蔡小虎", "洪榮宏", "謝金燕", "龍千玉", "陳雷", "曾心梅", "洪一峰", "許富凱", "玖壹壹", "沈文程", "文夏", "鄧麗君", "張秀卿", "孫淑媚", "陳一郎", "曹雅雯"]},
+  {title:"國語歌星", artists:["周杰倫", "伍佰", "五月天", "孫燕姿", "李聖傑", "陳勢安", "李佳薇", "艾薇", "盧廣仲", "李榮浩", "鄧麗君", "張學友", "林俊傑", "王菲", "鳳飛飛", "張惠妹", "蔡依林", "陳奕迅", "劉德華", "梁靜茹", "李宗盛", "齊秦", "王傑", "費玉清", "薛之謙", "鄧紫棋", "楊宗緯", "林宥嘉", "羅大佑", "童安格", "張雨生", "田馥甄", "周興哲", "告五人", "A-Lin", "蕭敬騰", "蘇打綠", "張震嶽", "吳宗憲", "溫嵐", "蔡卓妍", "張碧晨", "成龍", "陳淑樺", "高慧君", "莫文蔚", "張洪量", "林子祥", "葉蒨文", "毛寧", "楊鈺瑩"]}
 ];
 
 var queue = loadJSON("ktv_queue", []);
 var counts = loadJSON("ktv_counts", {});
-var prefMode = loadJSON("ktv_mode", "acc"); /* acc=消人聲 guide=導唱 */
-if (prefMode !== "guide") prefMode = "acc";
+var prefMode = loadJSON("ktv_mode_v2", "guide"); /* acc=消人聲 guide=導唱，預設導唱 */
+if (prefMode !== "acc") prefMode = "guide";
 var currentIndex = -1;
 var player = null;
 var playerReady = false;
@@ -321,12 +721,17 @@ function toast(msg) {
 }
 function allSongs() {
   var out = [];
-  ["taiwanese","mandarin","classic"].forEach(function (k) { out = out.concat(SONGS[k]); });
-  return out.concat(EXTRA);
+  SONGS.taiwanese.forEach(function (s) { s.lang = s.lang || "T"; out.push(s); });
+  SONGS.mandarin.forEach(function (s) { s.lang = s.lang || "M"; out.push(s); });
+  SONGS.classic.forEach(function (s) { s.lang = s.lang || (s.name === "志明與春嬌" || s.name === "世界第一等" ? "M" : "T"); out.push(s); });
+  EXTRA.forEach(function (s) { s.lang = s.lang || "M"; out.push(s); });
+  return out;
 }
+function songKey(s) { return s.videoId || s.guideId; }
 function modeLabel(mode) { return mode === "guide" ? "導唱" : "消人聲"; }
 function songVideoId(item) {
-  return (item.mode === "guide" && item.guideId) ? item.guideId : item.videoId;
+  if (item.mode === "guide" && item.guideId) return item.guideId;
+  return item.videoId || item.guideId;
 }
 
 /* ---------- 模式切換 ---------- */
@@ -336,17 +741,25 @@ function renderModeBar() {
   $("modeAccBtn").classList.toggle("active", mode === "acc");
   $("modeGuideBtn").classList.toggle("active", mode === "guide");
   var noGuide = !!(cur && !cur.guideId);
+  var noAcc = !!(cur && !cur.videoId);
   $("modeGuideBtn").disabled = noGuide;
   $("modeGuideBtn").innerHTML = noGuide
     ? "🧑‍🎤 導唱<small>這首沒有導唱版</small>"
     : "🧑‍🎤 導唱<small>有原唱帶著唱</small>";
+  $("modeAccBtn").disabled = noAcc;
+  $("modeAccBtn").innerHTML = noAcc
+    ? "🎤 消人聲<small>這首只有導唱</small>"
+    : "🎤 消人聲<small>只有伴奏，自己唱</small>";
+  var mb = $("modeToggleBtn");
+  if (mb) mb.textContent = mode === "guide" ? "🧑‍🎤 導唱" : "🎤 消人聲";
 }
 function setMode(mode) {
   prefMode = mode;
-  saveJSON("ktv_mode", prefMode);
+  saveJSON("ktv_mode_v2", prefMode);
   var cur = queue[currentIndex];
   if (started && cur) {
     if (mode === "guide" && !cur.guideId) { toast("這首沒有導唱版"); renderModeBar(); return; }
+    if (mode === "acc" && !cur.videoId) { toast("這首只有導唱"); renderModeBar(); return; }
     if (cur.mode !== mode) {
       cur.mode = mode;
       saveJSON("ktv_queue", queue);
@@ -369,7 +782,7 @@ $("modeGuideBtn").addEventListener("click", function () { setMode("guide"); });
 /* ---------- 排行榜 / 歌星 / 我常唱 ---------- */
 function favoriteSongs() {
   var all = {};
-  allSongs().forEach(function (s) { all[s.videoId] = s; });
+  allSongs().forEach(function (s) { all[songKey(s)] = s; });
   Object.keys(counts).forEach(function (id) {
     if (!all[id] && counts[id].name) {
       all[id] = {name: counts[id].name, artist: counts[id].artist || "",
@@ -384,21 +797,21 @@ function favoriteSongs() {
 }
 function artistSongs(artist) {
   return allSongs().filter(function (s) {
-    return s.artist === artist || s.artist.indexOf(artist + "／") === 0;
+    return s.artist.split("／").indexOf(artist) >= 0;
   });
 }
 function songButton(s, i, showRank) {
-  return '<button class="song" data-vid="' + esc(s.videoId) + '">' +
+  return '<button class="song" data-vid="' + esc(songKey(s)) + '">' +
     (showRank ? '<span class="rank">' + (i + 1) + '</span>' : '') +
     '<span><span class="name">' + esc(s.name) + '</span><br>' +
     '<span class="artist">' + esc(s.artist) + '</span></span>' +
-    '<span class="add">＋點歌<small>' + (s.guideId ? "消人聲／導唱都有" : "只有消人聲") +
+    '<span class="add">＋點歌<small>' + (s.guideId && s.videoId ? "導唱／消人聲都有" : (s.guideId ? "只有導唱" : "只有消人聲")) +
     '</small></span></button>';
 }
 function bindSongButtons(box, list) {
   Array.prototype.forEach.call(box.querySelectorAll(".song"), function (btn) {
     btn.addEventListener("click", function () {
-      var song = list.filter(function (s) { return s.videoId === btn.dataset.vid; })[0];
+      var song = list.filter(function (s) { return songKey(s) === btn.dataset.vid; })[0];
       if (song) addToQueue(song);
     });
   });
@@ -433,12 +846,17 @@ function renderSongs() {
     }
     return;
   }
-  var songs = currentTab === "favorites" ? favoriteSongs() : SONGS[currentTab];
+  var songs;
+  if (currentTab === "favorites") songs = favoriteSongs();
+  else if (currentTab === "all") songs = allSongs();
+  else if (currentTab === "twclassic") songs = allSongs().filter(function (s) { return s.lang === "T"; });
+  else if (currentTab === "cnclassic") songs = allSongs().filter(function (s) { return s.lang === "M"; });
+  else songs = SONGS[currentTab];
   if (!songs.length) {
     box.innerHTML = '<div class="empty">還沒有常唱的歌。<br>先去排行榜點幾首，唱過的會自己記在這裡。</div>';
     return;
   }
-  box.innerHTML = songs.map(function (s, i) { return songButton(s, i, true); }).join("");
+  box.innerHTML = songs.map(function (s, i) { return songButton(s, i, !!SONGS[currentTab]); }).join("");
   bindSongButtons(box, songs);
 }
 $("tabs").addEventListener("click", function (e) {
@@ -454,14 +872,16 @@ $("tabs").addEventListener("click", function (e) {
 
 /* ---------- 佇列：點歌一律排隊，不打斷正在唱的歌 ---------- */
 function addToQueue(song) {
-  var mode = (prefMode === "guide" && song.guideId) ? "guide" : "acc";
+  var mode = prefMode;
+  if (mode === "guide" && !song.guideId) mode = "acc";
+  if (mode === "acc" && !song.videoId) mode = "guide";
   queue.push({name: song.name, artist: song.artist || "", videoId: song.videoId,
     guideId: song.guideId || null, mode: mode});
   saveJSON("ktv_queue", queue);
   renderQueue();
   updateOverlay();
   if (started && currentIndex >= 0) {
-    toast("已排第 " + queue.length + " 首〈" + song.name + "〉（" + modeLabel(mode) + "），不打斷現在這首");
+    toast("已排第 " + queue.length + " 首〈" + song.name + "〉（" + modeLabel(mode) + (mode !== prefMode ? "，這首只有" + modeLabel(mode) : "") + "），不打斷現在這首");
   } else {
     toast("已點〈" + song.name + "〉（" + modeLabel(mode) + "），排第 " + queue.length + " 首");
   }
@@ -474,13 +894,13 @@ function renderQueue() {
   } else {
     box.innerHTML = queue.map(function (s, i) {
       var playing = i === currentIndex;
-      var mode = s.mode || "acc";
+      var mode = s.mode || "guide";
       return '<div class="queueItem' + (playing ? " playing" : "") + '">' +
         '<div class="qname">' + (playing ? "🎤 " : (i + 1) + ". ") + esc(s.name) +
         (s.artist ? '<br><span class="qartist">' + esc(s.artist) + '</span>' : "") + '</div>' +
         '<button class="qbtn mode' + (mode === "guide" ? " guide" : "") + '" data-act="mode" data-i="' + i + '"' +
-          (s.guideId ? "" : " disabled") + '>' +
-          (s.guideId ? modeLabel(mode) + " ⇄" : "只有消人聲") + '</button>' +
+          ((s.guideId && s.videoId) ? "" : " disabled") + '>' +
+          ((s.guideId && s.videoId) ? modeLabel(mode) + " ⇄" : (s.guideId ? "只有導唱" : "只有消人聲")) + '</button>' +
         (!playing && i > currentIndex
           ? '<button class="qbtn cut" data-act="cut" data-i="' + i + '">插播</button>' : "") +
         '<button class="qbtn del" data-act="del" data-i="' + i + '">刪除</button></div>';
@@ -490,7 +910,7 @@ function renderQueue() {
         var i = parseInt(btn.dataset.i, 10);
         if (btn.dataset.act === "mode") {
           var item = queue[i];
-          if (!item.guideId) return;
+          if (!item.guideId || !item.videoId) return;
           var newMode = item.mode === "guide" ? "acc" : "guide";
           if (i === currentIndex && started) {
             setMode(newMode);
@@ -534,9 +954,9 @@ function updateNowPlaying() {
   var nxt = queue[currentIndex + 1];
   $("nowPlaying").textContent = cur
     ? "🎤 正在唱：" + cur.name + (cur.artist ? "（" + cur.artist + "）" : "") +
-      "・" + modeLabel(cur.mode || "acc")
+      "・" + modeLabel(cur.mode || "guide")
     : (queue.length ? "已點 " + queue.length + " 首，按「開始唱」" : "還沒點歌");
-  $("nextUp").textContent = nxt ? "下一首：" + nxt.name + "（" + modeLabel(nxt.mode || "acc") + "）" : "";
+  $("nextUp").textContent = nxt ? "下一首：" + nxt.name + "（" + modeLabel(nxt.mode || "guide") + "）" : "";
 }
 function updateOverlay() {
   var overlay = $("startOverlay");
@@ -585,12 +1005,13 @@ function playAt(index) {
   currentIndex = index;
   started = true;
   var song = queue[index];
-  if (!song.mode) song.mode = "acc";
-  counts[song.videoId] = counts[song.videoId] || {n: 0, name: song.name, artist: song.artist};
-  counts[song.videoId].n++;
-  counts[song.videoId].name = song.name;
-  counts[song.videoId].artist = song.artist;
-  counts[song.videoId].guideId = song.guideId || null;
+  if (!song.mode) song.mode = song.guideId ? "guide" : "acc";
+  var ck = songKey(song);
+  counts[ck] = counts[ck] || {n: 0, name: song.name, artist: song.artist};
+  counts[ck].n++;
+  counts[ck].name = song.name;
+  counts[ck].artist = song.artist;
+  counts[ck].guideId = song.guideId || null;
   saveJSON("ktv_counts", counts);
   saveJSON("ktv_queue", queue);
   if (currentTab === "favorites") renderSongs();
@@ -660,9 +1081,27 @@ $("replayBtn").addEventListener("click", function () {
 });
 
 /* ---------- 大畫面 / 全螢幕 + 點歌面板 ---------- */
+var controlsTimer = null;
+function showControls() {
+  document.body.classList.remove("controlsHidden");
+  clearTimeout(controlsTimer);
+  if (document.body.classList.contains("bigmode") &&
+      !document.body.classList.contains("panelOpen")) {
+    controlsTimer = setTimeout(function () {
+      document.body.classList.add("controlsHidden");
+    }, 3000);
+  }
+}
+function updatePanelToggle() {
+  var open = document.body.classList.contains("panelOpen");
+  $("panelToggleBtn").textContent = open ? "🎵 收起選歌" : "🎵 展開選歌";
+}
 function enterBigMode() {
   document.body.classList.add("bigmode");
-  $("bigBtn").textContent = "✕ 結束大畫面";
+  document.body.classList.add("panelOpen"); /* 預設展開選歌區，一眼看到可以選歌 */
+  updatePanelToggle();
+  renderSongs();
+  renderQueue();
   var el = document.documentElement;
   var req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (req) {
@@ -671,12 +1110,14 @@ function enterBigMode() {
       if (p && p.catch) p.catch(function () {});
     } catch (e) {}
   }
-  toast("大畫面模式：按「🎵 點歌」選歌，不會打斷正在唱的歌");
+  showControls();
+  toast("大畫面：右邊直接點歌排隊，不會打斷正在唱的歌");
 }
 function exitBigMode() {
   document.body.classList.remove("bigmode");
   document.body.classList.remove("panelOpen");
-  $("bigBtn").textContent = "⛶ 大畫面";
+  document.body.classList.remove("controlsHidden");
+  clearTimeout(controlsTimer);
   if (document.fullscreenElement || document.webkitFullscreenElement) {
     var exit = document.exitFullscreen || document.webkitExitFullscreen;
     if (exit) { try { exit.call(document); } catch (e) {} }
@@ -686,12 +1127,27 @@ $("bigBtn").addEventListener("click", function () {
   if (document.body.classList.contains("bigmode")) exitBigMode();
   else enterBigMode();
 });
-$("panelBtn").addEventListener("click", function () {
+$("exitBigBtn").addEventListener("click", exitBigMode);
+function togglePanel() {
   document.body.classList.toggle("panelOpen");
-});
+  updatePanelToggle();
+  showControls();
+}
+$("panelBtn").addEventListener("click", togglePanel);
+$("panelToggleBtn").addEventListener("click", togglePanel);
 $("panelClose").addEventListener("click", function () {
   document.body.classList.remove("panelOpen");
+  updatePanelToggle();
+  showControls();
 });
+$("modeToggleBtn").addEventListener("click", function () {
+  var cur = queue[currentIndex];
+  var mode = cur ? cur.mode : prefMode;
+  setMode(mode === "guide" ? "acc" : "guide");
+  showControls();
+});
+$("tapLayer").addEventListener("click", showControls);
+$("bottomBar").addEventListener("click", showControls);
 document.addEventListener("fullscreenchange", function () {
   if (!document.fullscreenElement && document.body.classList.contains("bigmode")) {
     /* 使用者用系統手勢退出全螢幕時，保留大畫面模式，點歌面板照樣可用 */
@@ -855,7 +1311,7 @@ document.addEventListener("visibilitychange", function () {
 });
 
 /* ---------- 啟動 ---------- */
-queue.forEach(function (s) { if (!s.mode) s.mode = "acc"; });
+queue.forEach(function (s) { if (!s.mode) s.mode = s.guideId ? "guide" : "acc"; });
 renderSongs();
 renderQueue();
 updateOverlay();
