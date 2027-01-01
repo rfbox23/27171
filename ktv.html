@@ -57,15 +57,15 @@
     padding:16px 18px; margin-bottom:10px; border-radius:16px; border:2px solid #4a2d7a;
     background:#2a1450; color:#fff; cursor:pointer; }
   .song:active { background:#3d1e6e; }
-  .songRow { display:flex; gap:10px; align-items:stretch; }
-  .songRow .song { flex:1; }
-  .favBtn { font-size:30px; padding:0 18px; border-radius:16px; border:2px solid #6d4aa8;
-    background:#2a1450; color:#fff; cursor:pointer; min-width:76px; }
+  .songRow { display:flex; gap:8px; align-items:center; padding:8px 10px 8px 4px;
+    margin-bottom:8px; border-radius:16px; border:2px solid #4a2d7a; background:#2a1450; }
+  .songRow .song { flex:1; width:auto; margin:0; padding:8px 12px; border:none; background:transparent; }
+  .songRow .song:active { background:#3d1e6e; border-radius:12px; }
+  .favBtn { font-size:26px; padding:10px 12px; border-radius:12px; border:2px solid #6d4aa8;
+    background:#1c0b38; color:#fff; cursor:pointer; line-height:1; }
   .favBtn.on { background:#e91e7c; border-color:#ff7ab8; }
-  .favBtn small { display:block; font-size:15px; font-weight:700; }
-  .cutBtn { font-size:22px; font-weight:800; padding:0 16px; border-radius:16px;
-    border:2px solid #ffb300; background:#ffb300; color:#3a2400; cursor:pointer; min-width:84px; }
-  .cutBtn small { display:block; font-size:15px; font-weight:700; }
+  .cutBtn { font-size:20px; font-weight:800; padding:12px 14px; border-radius:12px;
+    border:none; background:#ffb300; color:#3a2400; cursor:pointer; white-space:nowrap; }
   .song .rank { font-size:26px; font-weight:800; color:#ffb3d1; min-width:44px; text-align:center; }
   .song .name { font-size:27px; font-weight:700; line-height:1.25; }
   .song .artist { font-size:20px; color:#d8c8f5; }
@@ -1090,11 +1090,10 @@ function songButton(s, i, showRank) {
     (showRank ? '<span class="rank">' + (i + 1) + '</span>' : '') +
     '<span><span class="name">' + esc(s.name) + '</span><br>' +
     '<span class="artist">' + esc(s.artist) + '</span></span>' +
-    '<span class="add">＋點歌<small>' + (s.guideId && s.videoId ? "導唱／消人聲都有" : (s.guideId ? "只有導唱" : "只有消人聲")) +
-    '</small></span></button>' +
-    '<button class="cutBtn" data-cut="' + esc(songKey(s)) + '">⏭ 插播<small>下一首唱</small></button>' +
-    '<button class="favBtn' + (fav ? " on" : "") + '" data-fav="' + esc(songKey(s)) + '">' +
-    (fav ? "❤️" : "🤍") + '<small>' + (fav ? "已最愛" : "加入最愛") + '</small></button></div>';
+    '<span class="add">＋點歌</span></button>' +
+    '<button class="cutBtn" data-cut="' + esc(songKey(s)) + '">⏭ 插播</button>' +
+    '<button class="favBtn' + (fav ? " on" : "") + '" data-fav="' + esc(songKey(s)) + '" title="加入最愛">' +
+    (fav ? "❤️" : "🤍") + '</button></div>';
 }
 function bindSongButtons(box, list) {
   Array.prototype.forEach.call(box.querySelectorAll(".song"), function (btn) {
