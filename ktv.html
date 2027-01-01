@@ -45,6 +45,9 @@
   .modeBtn.active { background:#e91e7c; border-color:#ffb3d1; }
   .modeBtn:disabled { opacity:.45; cursor:default; }
   .modeBtn small { display:block; font-size:17px; font-weight:600; color:#e9defc; margin-top:2px; }
+  #favNowBtn { flex:1; min-width:150px; font-size:26px; font-weight:800; padding:20px 8px;
+    border:none; border-radius:18px; background:#3d1e6e; color:#fff; cursor:pointer; }
+  #favNowBtn.on, #favBottomBtn.on { background:#e91e7c; }
   #cutBtn { flex:1; min-width:150px; font-size:30px; font-weight:900; padding:20px 8px;
     border:none; border-radius:18px; background:#ffb300; color:#3a2400; cursor:pointer; }
   #bigBtn { flex:1; min-width:150px; font-size:27px; font-weight:800; padding:20px 8px;
@@ -185,6 +188,7 @@
       <button class="modeBtn" id="modeAccBtn">🎤 消人聲<small>只有伴奏，自己唱</small></button>
       <button class="modeBtn" id="modeGuideBtn">🧑‍🎤 導唱<small>有原唱帶著唱</small></button>
       <button id="cutBtn">⏭ 切歌</button>
+      <button id="favNowBtn">🤍 加入最愛</button>
       <button id="panelBtn">🎵 點歌</button>
       <button id="bigBtn">⛶ 大畫面</button>
     </div>
@@ -235,6 +239,7 @@
 <div id="bottomBar">
   <button id="playPauseBtn" class="main">▶ 播放</button>
   <button id="nextBtn" class="cut">⏭ 切歌</button>
+  <button id="favBottomBtn">🤍 最愛</button>
   <button id="replayBtn">↺ 重唱</button>
   <button id="clapBtn">👏 掌聲</button>
   <button id="modeToggleBtn" class="bigOnly">🧑‍🎤 導唱</button>
@@ -1039,6 +1044,7 @@ function setMode(mode) {
     if (cur.mode !== mode) {
       cur.mode = mode;
       saveJSON("ktv_queue", queue);
+  if (typeof updateFavButtons === "function") updateFavButtons();
       var t = 0;
       try { t = player && player.getCurrentTime ? Math.max(0, player.getCurrentTime() - 1) : 0; } catch (e) {}
       if (playerReady && player.loadVideoById) {
@@ -1103,9 +1109,7 @@ function songButton(s, i, showRank) {
     '<span><span class="name">' + esc(s.name) + '</span><br>' +
     '<span class="artist">' + esc(s.artist) + '</span></span>' +
     '<span class="add">＋點歌</span></button>' +
-    '<button class="cutBtn" data-cut="' + esc(songKey(s)) + '">⏭ 插播</button>' +
-    '<button class="favBtn' + (fav ? " on" : "") + '" data-fav="' + esc(songKey(s)) + '" title="加入最愛">' +
-    (fav ? "❤️" : "🤍") + '</button></div>';
+    '<button class="cutBtn" data-cut="' + esc(songKey(s)) + '">⏭ 插播</button></div>';
 }
 function bindSongButtons(box, list) {
   Array.prototype.forEach.call(box.querySelectorAll(".song"), function (btn) {
@@ -1312,7 +1316,6 @@ function renderQueue() {
         '<button class="qbtn mode' + (mode === "guide" ? " guide" : "") + '" data-act="mode" data-i="' + i + '"' +
           ((s.guideId && s.videoId) ? "" : " disabled") + '>' +
           ((s.guideId && s.videoId) ? modeLabel(mode) + " ⇄" : (s.guideId ? "只有導唱" : "只有消人聲")) + '</button>' +
-        '<button class="qbtn" data-act="fav" data-i="' + i + '">' + (isFav(s) ? "❤️" : "🤍最愛") + '</button>' +
         (!playing && i > currentIndex
           ? '<button class="qbtn cut" data-act="cut" data-i="' + i + '">插播</button>' : "") +
         '<button class="qbtn del" data-act="del" data-i="' + i + '">刪除</button></div>';
@@ -1500,6 +1503,28 @@ $("playPauseBtn").addEventListener("click", function () {
 });
 $("nextBtn").addEventListener("click", cutSong);
 $("cutBtn").addEventListener("click", cutSong);
+function favTargetSong() {
+  if (started && currentIndex >= 0 && queue[currentIndex]) return queue[currentIndex];
+  return queue[0] || null;
+}
+function updateFavButtons() {
+  var s = favTargetSong();
+  var on = s && isFav(s);
+  [$("favNowBtn"), $("favBottomBtn")].forEach(function (b) {
+    if (!b) return;
+    b.classList.toggle("on", !!on);
+    b.textContent = b.id === "favNowBtn"
+      ? (on ? "❤️ 已加入最愛" : "🤍 加入最愛")
+      : (on ? "❤️ 最愛" : "🤍 最愛");
+  });
+}
+function toggleFavNow() {
+  var s = favTargetSong();
+  if (!s) { toast("先點一首歌，唱的時候按愛心就能加入最愛"); return; }
+  toggleFav(s);
+}
+$("favNowBtn").addEventListener("click", toggleFavNow);
+$("favBottomBtn").addEventListener("click", toggleFavNow);
 $("replayBtn").addEventListener("click", function () {
   if (!started || currentIndex < 0) { toast("還沒開始唱"); return; }
   if (playerReady && player.seekTo) { player.seekTo(0, true); player.playVideo(); }
