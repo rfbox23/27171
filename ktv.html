@@ -14,18 +14,21 @@
   html, body { margin:0; padding:0; background:#1a0b2e; color:#fff;
     font-family:"PingFang TC","Microsoft JhengHei",sans-serif; }
   body { padding-bottom:118px; }
-  header { padding:14px 20px 6px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:34px; }
+  header { padding:12px 20px 4px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:32px; }
   header .sub { font-size:18px; color:#d8c8f5; }
-  main { display:flex; gap:16px; padding:10px 16px; align-items:flex-start; }
-  #left { flex:1.25; min-width:0; }
-  #right { flex:1; min-width:320px; }
+  main { display:flex; gap:16px; padding:8px 16px; align-items:flex-start; }
+  #left { flex:2; min-width:0; }
+  #right { flex:1; min-width:300px; max-width:460px; }
   @media (orientation:portrait), (max-width:820px) {
     main { flex-direction:column; }
-    #left, #right { width:100%; flex:none; }
+    #left, #right { width:100%; flex:none; max-width:none; }
   }
   #playerWrap { position:relative; width:100%; aspect-ratio:16/9; background:#000;
     border-radius:16px; overflow:hidden; }
+  @media (orientation:landscape) and (min-width:821px) {
+    #playerWrap { max-height:calc(100vh - 250px); margin:0 auto; }
+  }
   #player, #player iframe { width:100%; height:100%; }
   #startOverlay { position:absolute; inset:0; display:none; flex-direction:column;
     align-items:center; justify-content:center; gap:18px; background:rgba(20,5,40,.88);
@@ -33,10 +36,21 @@
   #startOverlay .big { font-size:30px; line-height:1.4; }
   #startBtn, #continueBtn { font-size:34px; font-weight:700; padding:22px 54px;
     border:none; border-radius:20px; background:#e91e7c; color:#fff; cursor:pointer; }
-  #nowPlaying { margin-top:12px; font-size:26px; font-weight:700; line-height:1.35; }
-  #nextUp { margin-top:4px; font-size:20px; color:#d8c8f5; }
+  #nowPlaying { margin-top:10px; font-size:26px; font-weight:700; line-height:1.35; }
+  #nextUp { margin-top:2px; font-size:20px; color:#d8c8f5; }
+  /* 模式切換 + 切歌 + 大畫面 */
+  #modeBar { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  .modeBtn { flex:1; min-width:150px; font-size:27px; font-weight:800; padding:20px 8px;
+    border-radius:18px; border:4px solid #5b3a8e; background:#2a1450; color:#fff; cursor:pointer; }
+  .modeBtn.active { background:#e91e7c; border-color:#ffb3d1; }
+  .modeBtn:disabled { opacity:.45; cursor:default; }
+  .modeBtn small { display:block; font-size:17px; font-weight:600; color:#e9defc; margin-top:2px; }
+  #cutBtn { flex:1; min-width:150px; font-size:30px; font-weight:900; padding:20px 8px;
+    border:none; border-radius:18px; background:#ffb300; color:#3a2400; cursor:pointer; }
+  #bigBtn { flex:1; min-width:150px; font-size:27px; font-weight:800; padding:20px 8px;
+    border:none; border-radius:18px; background:#3d1e6e; color:#fff; cursor:pointer; }
   .tabs { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
-  .tab { font-size:24px; font-weight:700; padding:14px 22px; border-radius:16px;
+  .tab { font-size:23px; font-weight:700; padding:14px 20px; border-radius:16px;
     border:3px solid #5b3a8e; background:#2a1450; color:#fff; cursor:pointer; }
   .tab.active { background:#e91e7c; border-color:#e91e7c; }
   .song { display:flex; align-items:center; gap:14px; width:100%; text-align:left;
@@ -46,18 +60,29 @@
   .song .rank { font-size:26px; font-weight:800; color:#ffb3d1; min-width:44px; text-align:center; }
   .song .name { font-size:27px; font-weight:700; line-height:1.25; }
   .song .artist { font-size:20px; color:#d8c8f5; }
-  .song .add { margin-left:auto; font-size:22px; font-weight:700; color:#7dffb0; white-space:nowrap; }
+  .song .add { margin-left:auto; font-size:22px; font-weight:700; color:#7dffb0; white-space:nowrap; text-align:right; }
+  .song .add small { display:block; font-size:16px; color:#c9b3ec; font-weight:600; }
+  .artistGrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .artistBtn { font-size:28px; font-weight:800; padding:26px 10px; border-radius:18px;
+    border:3px solid #5b3a8e; background:#2a1450; color:#fff; cursor:pointer; }
+  .artistBtn small { display:block; font-size:18px; color:#d8c8f5; font-weight:600; margin-top:4px; }
+  .artistBtn:active { background:#3d1e6e; }
+  .backBtn { width:100%; font-size:26px; font-weight:800; padding:18px; margin-bottom:14px;
+    border:none; border-radius:16px; background:#ffb300; color:#3a2400; cursor:pointer; }
   .sectionTitle { font-size:28px; font-weight:800; margin:22px 0 12px; }
   .queueItem { display:flex; align-items:center; gap:10px; padding:14px 16px; margin-bottom:10px;
-    border-radius:16px; background:#241040; border:2px solid #4a2d7a; }
+    border-radius:16px; background:#241040; border:2px solid #4a2d7a; flex-wrap:wrap; }
   .queueItem.playing { border-color:#e91e7c; background:#3a0f3f; }
-  .queueItem .qname { font-size:24px; font-weight:700; line-height:1.3; flex:1; min-width:0; }
+  .queueItem .qname { font-size:24px; font-weight:700; line-height:1.3; flex:1; min-width:160px; }
   .queueItem .qartist { font-size:18px; color:#d8c8f5; font-weight:400; }
   .qbtn { font-size:20px; font-weight:700; padding:14px 16px; border-radius:14px;
     border:none; cursor:pointer; white-space:nowrap; }
   .qbtn.cut { background:#ffb300; color:#3a2400; }
   .qbtn.del { background:#4a2d7a; color:#fff; }
   .qbtn.del.confirm { background:#d32f2f; }
+  .qbtn.mode { background:#14532d; color:#b9ffd0; }
+  .qbtn.mode.guide { background:#7c2d12; color:#ffd9b3; }
+  .qbtn.mode:disabled { opacity:.45; }
   .empty { font-size:22px; color:#d8c8f5; padding:16px; line-height:1.5; }
   .box { background:#241040; border:2px solid #4a2d7a; border-radius:16px;
     padding:18px; margin-top:22px; }
@@ -69,12 +94,13 @@
     border-radius:16px; background:#e91e7c; color:#fff; cursor:pointer; margin-top:8px; }
   .bigBtn.alt { background:#ffb300; color:#3a2400; }
   footer { padding:10px 20px 30px; font-size:18px; line-height:1.7; color:#c9b3ec; }
-  #bottomBar { position:fixed; left:0; right:0; bottom:0; z-index:50;
+  #bottomBar { position:fixed; left:0; right:0; bottom:0; z-index:60;
     display:flex; gap:10px; padding:12px 14px calc(12px + env(safe-area-inset-bottom));
     background:rgba(16,4,34,.97); border-top:3px solid #5b3a8e; }
   #bottomBar button { flex:1; font-size:26px; font-weight:800; padding:20px 6px;
     border:none; border-radius:18px; cursor:pointer; color:#fff; background:#3d1e6e; }
   #bottomBar button.main { background:#e91e7c; flex:1.3; }
+  #bottomBar button.cut { background:#ffb300; color:#3a2400; }
   #bottomBar button:active { filter:brightness(1.35); }
   #toast { position:fixed; left:50%; top:18%; transform:translateX(-50%); z-index:99;
     background:#fff; color:#2a1450; font-size:26px; font-weight:800; padding:18px 30px;
@@ -84,12 +110,34 @@
     text-shadow:2px 2px 6px #000; pointer-events:none; white-space:nowrap;
     animation:fly 3.2s linear forwards; }
   @keyframes fly { from { right:-40%; } to { right:105%; } }
+  /* 大畫面模式：播放滿版，點歌面板浮層滑出 */
+  body.bigmode { padding-bottom:0; overflow:hidden; }
+  body.bigmode header, body.bigmode footer, body.bigmode .box { display:none; }
+  body.bigmode main { position:fixed; inset:0; padding:0; display:block; }
+  body.bigmode #left { position:absolute; inset:0; }
+  body.bigmode #playerWrap { width:100%; height:100%; aspect-ratio:auto; max-height:none; border-radius:0; }
+  body.bigmode #nowPlaying { position:absolute; left:16px; bottom:196px; z-index:55;
+    background:rgba(16,4,34,.75); padding:8px 16px; border-radius:14px; }
+  body.bigmode #nextUp { position:absolute; left:16px; bottom:170px; z-index:55;
+    background:rgba(16,4,34,.75); padding:4px 16px; border-radius:12px; }
+  body.bigmode #modeBar { position:absolute; left:12px; right:12px; bottom:104px; z-index:55; margin:0; }
+  body.bigmode #right { position:fixed; top:0; right:0; bottom:0; z-index:70;
+    width:min(480px,92vw); max-width:none; background:rgba(26,11,46,.98);
+    padding:18px 16px 130px; overflow-y:auto;
+    transform:translateX(105%); transition:transform .3s ease;
+    box-shadow:-12px 0 40px rgba(0,0,0,.6); }
+  body.bigmode.panelOpen #right { transform:translateX(0); }
+  #panelBtn { display:none; }
+  body.bigmode #panelBtn { display:block; flex:1; min-width:150px; font-size:27px; font-weight:900;
+    padding:20px 8px; border:none; border-radius:18px; background:#e91e7c; color:#fff; cursor:pointer; }
+  #panelClose { display:none; }
+  body.bigmode #panelClose { display:block; }
 </style>
 </head>
 <body>
 <header>
   <h1>🎤 唱歌</h1>
-  <span class="sub">點歌名就會排隊，伴奏已經沒有人聲，跟著唱就好</span>
+  <span class="sub">點歌名就會排隊，不會打斷正在唱的歌</span>
 </header>
 
 <main>
@@ -97,13 +145,21 @@
     <div id="playerWrap">
       <div id="player"></div>
       <div id="startOverlay">
-        <div class="big" id="overlayText">先在右邊點一首歌</div>
+        <div class="big" id="overlayText">先點一首歌</div>
         <button id="startBtn">▶ 開始唱</button>
         <button id="continueBtn" style="display:none">▶ 繼續唱下一首</button>
       </div>
     </div>
     <div id="nowPlaying">還沒點歌</div>
     <div id="nextUp"></div>
+
+    <div id="modeBar">
+      <button class="modeBtn" id="modeAccBtn">🎤 消人聲<small>只有伴奏，自己唱</small></button>
+      <button class="modeBtn" id="modeGuideBtn">🧑‍🎤 導唱<small>有原唱帶著唱</small></button>
+      <button id="cutBtn">⏭ 切歌</button>
+      <button id="panelBtn">🎵 點歌</button>
+      <button id="bigBtn">⛶ 大畫面</button>
+    </div>
 
     <div class="box">
       <h2>🔍 找排行榜沒有的歌</h2>
@@ -114,17 +170,19 @@
 
     <div class="box">
       <h2>🔗 貼連結點歌</h2>
-      <p>把 YouTube 影片連結貼在這裡，按點歌就會排進去。</p>
+      <p>把 YouTube 影片連結貼在這裡，按點歌就會排進去，不會打斷正在唱的歌。</p>
       <input id="linkInput" type="url" placeholder="貼上 YouTube 連結">
-      <button class="bigBtn" id="linkBtn">點這首歌</button>
+      <button class="bigBtn" id="linkBtn">點這首歌（排隊）</button>
     </div>
   </section>
 
   <section id="right">
+    <button class="backBtn" id="panelClose">✕ 收起，回去唱歌</button>
     <div class="tabs" id="tabs">
       <button class="tab active" data-tab="taiwanese">台語熱門</button>
       <button class="tab" data-tab="mandarin">國語熱門</button>
       <button class="tab" data-tab="classic">經典必唱</button>
+      <button class="tab" data-tab="artists">歌星點歌</button>
       <button class="tab" data-tab="favorites">我常唱</button>
     </div>
     <div id="songList"></div>
@@ -135,6 +193,7 @@
 </main>
 
 <footer>
+  <p>🎤 消人聲＝只有伴奏，自己唱；🧑‍🎤 導唱＝有原唱帶著唱。唱到一半按上面按鈕就能換，歌會接著唱。點歌前先選好模式，點的歌就用那個模式；排隊中的歌也能單首切換。</p>
   <p>排行榜來源：好樂迪、錢櫃點播排行整理（2026/12/08–12/14），不是即時榜。</p>
   <p>📱 加到主畫面：用 Safari 開這一頁 → 按分享按鈕（方框加箭頭）→「加入主畫面」→「加入」。以後點主畫面的「唱歌」圖示就能唱。</p>
   <p>點的歌和常唱的歌會記在這台 iPad 裡，關掉重開還在。</p>
@@ -142,7 +201,7 @@
 
 <div id="bottomBar">
   <button id="playPauseBtn" class="main">▶ 播放</button>
-  <button id="nextBtn">⏭ 下一首</button>
+  <button id="nextBtn" class="cut">⏭ 切歌</button>
   <button id="replayBtn">↺ 重唱</button>
   <button id="clapBtn">👏 掌聲</button>
 </div>
@@ -151,45 +210,85 @@
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 "use strict";
+/* videoId = 消人聲伴奏版；guideId = 導唱版（有原唱人聲） */
 var SONGS = {
   taiwanese: [
-    {name:"若無你我欲去佗位", artist:"黃奇斌", videoId:"PTQLu4lo_FI"},
-    {name:"必巡", artist:"曾瑋中", videoId:"98uVrRwbDLg"},
-    {name:"運轉人生", artist:"邱軍", videoId:"K1lenfWltTo"},
-    {name:"人生的歌", artist:"黃乙玲", videoId:"yQ0DccEn2ak"},
-    {name:"雲中月圓", artist:"王識賢／孫淑媚", videoId:"qBUzqNR-xgs"},
-    {name:"閣愛妳一擺", artist:"茄子蛋", videoId:"7zzahDzSgIo"},
-    {name:"浪流連", artist:"茄子蛋", videoId:"SxFFvvSvsmg"},
-    {name:"愛到無命不知驚", artist:"王識賢", videoId:"-C6PBMYM6Gw"},
-    {name:"浪子回頭", artist:"茄子蛋", videoId:"LGzIBZzq5QA"},
-    {name:"夢中的情話", artist:"江蕙／阿杜", videoId:"aoVxiK_C7hI"}
+    {name:"若無你我欲去佗位", artist:"黃奇斌", videoId:"PTQLu4lo_FI", guideId:"j43f__SSnIs"},
+    {name:"必巡", artist:"曾瑋中", videoId:"98uVrRwbDLg", guideId:"uzpWhSw6x0U"},
+    {name:"運轉人生", artist:"邱軍", videoId:"K1lenfWltTo", guideId:"u5BYWEYG_2Q"},
+    {name:"人生的歌", artist:"黃乙玲", videoId:"yQ0DccEn2ak", guideId:"GCk4RZTazd8"},
+    {name:"雲中月圓", artist:"王識賢／孫淑媚", videoId:"qBUzqNR-xgs", guideId:"I0ZFw9Z3pt0"},
+    {name:"閣愛妳一擺", artist:"茄子蛋", videoId:"7zzahDzSgIo", guideId:"D-UQNLLogTY"},
+    {name:"浪流連", artist:"茄子蛋", videoId:"SxFFvvSvsmg", guideId:"5Kq3Cs1j1zM"},
+    {name:"愛到無命不知驚", artist:"王識賢", videoId:"-C6PBMYM6Gw", guideId:"izo8ZyTJ-3g"},
+    {name:"浪子回頭", artist:"茄子蛋", videoId:"LGzIBZzq5QA", guideId:"JiK4S3lm5rg"},
+    {name:"夢中的情話", artist:"江蕙／阿杜", videoId:"aoVxiK_C7hI", guideId:"XSL0D_QLQsM"}
   ],
   mandarin: [
-    {name:"甲乙丙丁", artist:"李佳薇", videoId:"dJlrSWXOdgQ"},
-    {name:"擱淺", artist:"周杰倫", videoId:"J9vWcngfanc"},
-    {name:"天后", artist:"陳勢安", videoId:"qUVQ3Px4Nhg"},
-    {name:"對等關係", artist:"李榮浩／張惠妹", videoId:"MoakxsS0gkE"},
-    {name:"不愛就不愛", artist:"艾薇", videoId:"1TcSse0EG6c"},
-    {name:"太陽與地球", artist:"盧廣仲", videoId:"w7LXke1llpI"},
-    {name:"痴心絕對", artist:"李聖傑", videoId:"DPnuU0N34Rg"},
-    {name:"七里香", artist:"周杰倫", videoId:"g35zDPJeveA"},
-    {name:"我懷念的", artist:"孫燕姿", videoId:"UHS8kRuWGq4"},
-    {name:"淚橋", artist:"伍佰", videoId:"Rbgl_ixvlwk"}
+    {name:"甲乙丙丁", artist:"李佳薇", videoId:"dJlrSWXOdgQ", guideId:"vmRP0HSYOB4"},
+    {name:"擱淺", artist:"周杰倫", videoId:"J9vWcngfanc", guideId:"5SKvxGTbRvg"},
+    {name:"天后", artist:"陳勢安", videoId:"qUVQ3Px4Nhg", guideId:"CIPcQ6Cy24w"},
+    {name:"對等關係", artist:"李榮浩／張惠妹", videoId:"MoakxsS0gkE", guideId:"YQdfCVhbxmQ"},
+    {name:"不愛就不愛", artist:"艾薇", videoId:"1TcSse0EG6c", guideId:"mpNKrWUhcy8"},
+    {name:"太陽與地球", artist:"盧廣仲", videoId:"w7LXke1llpI", guideId:"i5YRIjxyJP8"},
+    {name:"痴心絕對", artist:"李聖傑", videoId:"DPnuU0N34Rg", guideId:"NNprMdT9y94"},
+    {name:"七里香", artist:"周杰倫", videoId:"g35zDPJeveA", guideId:"cLLTukaBz7Q"},
+    {name:"我懷念的", artist:"孫燕姿", videoId:"UHS8kRuWGq4", guideId:"XJFGaoJYxak"},
+    {name:"淚橋", artist:"伍佰", videoId:"Rbgl_ixvlwk", guideId:"xAhwyFvZLDw"}
   ],
   classic: [
-    {name:"家後", artist:"江蕙", videoId:"iOww9kdfnQk"},
-    {name:"愛拼才會贏", artist:"葉啟田", videoId:"LRQ3dVbb44g"},
-    {name:"傷心酒店", artist:"江蕙／施文彬", videoId:"bDs2BAXop7c"},
-    {name:"我問天", artist:"翁立友", videoId:"TfT2gcMVD2o"},
-    {name:"追追追", artist:"黃妃", videoId:"C6hPj0cb7GY"},
-    {name:"志明與春嬌", artist:"五月天", videoId:"xDJo-sRRiww"},
-    {name:"世界第一等", artist:"伍佰", videoId:"MqUaqHbMKfs"},
-    {name:"無字的情批", artist:"黃乙玲", videoId:"sQV5qlA1TxI"}
+    {name:"家後", artist:"江蕙", videoId:"iOww9kdfnQk", guideId:"JdN0PI5WZBI"},
+    {name:"愛拼才會贏", artist:"葉啟田", videoId:"LRQ3dVbb44g", guideId:"ePNcTl7AvMM"},
+    {name:"傷心酒店", artist:"江蕙／施文彬", videoId:"bDs2BAXop7c", guideId:"gHMDbBSFH-Y"},
+    {name:"我問天", artist:"翁立友", videoId:"TfT2gcMVD2o", guideId:"RPNiJ9OEbnU"},
+    {name:"追追追", artist:"黃妃", videoId:"C6hPj0cb7GY", guideId:"VzsEQzwArzo"},
+    {name:"志明與春嬌", artist:"五月天", videoId:"xDJo-sRRiww", guideId:"g2UP64FCfzU"},
+    {name:"世界第一等", artist:"伍佰", videoId:"MqUaqHbMKfs", guideId:"t6uAyXzH30Q"},
+    {name:"無字的情批", artist:"黃乙玲", videoId:"sQV5qlA1TxI", guideId:"bkmcE84LSTg"}
   ]
 };
+/* 歌星點歌補歌 */
+var EXTRA = [
+  {name:"落雨聲", artist:"江蕙", videoId:"3F3yXE0nDzc", guideId:"6SAXugOdF24"},
+  {name:"酒後的心聲", artist:"江蕙", videoId:"vi9FHUITaPA", guideId:"GTetVYUU_Ho"},
+  {name:"炮仔聲", artist:"江蕙", videoId:"57VmJqDm1Qs", guideId:"HNQR7M4OigM"},
+  {name:"惜別的海岸", artist:"江蕙", videoId:"xnkkHh2ktPo", guideId:"klu7PQGzHoM"},
+  {name:"愛到才知痛", artist:"黃乙玲", videoId:"MM38WJcybo0", guideId:"PVINVtUBRVg"},
+  {name:"講什麼山盟海誓", artist:"黃乙玲", videoId:"LliJayKw2XU", guideId:"4N8e9f_3L18"},
+  {name:"放我去飛", artist:"黃乙玲", videoId:"V78sB-BFfWQ", guideId:"qgSGwuUDK6U"},
+  {name:"內山姑娘要出嫁", artist:"葉啟田", videoId:"Fu6820Qj4cw", guideId:"Cdx-1nITpTo"},
+  {name:"浪子的心情", artist:"葉啟田", videoId:"t_3vBV5DRy4", guideId:"ia0rixCvq8U"},
+  {name:"堅持", artist:"翁立友", videoId:"5aswevM2uGQ", guideId:"mkctBLs3BR4"},
+  {name:"行棋", artist:"翁立友", videoId:"mrLwWVVq75Y", guideId:"h9IiliLYXng"},
+  {name:"非常女", artist:"黃妃", videoId:"xMMk91FgIws", guideId:"Flgzu3loWdI"},
+  {name:"若沒愛你要愛誰", artist:"黃妃", videoId:"aCafLt6jPms", guideId:"4dnsQ0JQRbw"},
+  {name:"腳踏車", artist:"王識賢", videoId:"r5vqy7wPQ-o", guideId:"Zo_yW9OKXac"},
+  {name:"悔不當初", artist:"王識賢", videoId:"uOaw0SDfCx8", guideId:"jsHYyOmeoHU"},
+  {name:"這款自作多情", artist:"茄子蛋", videoId:"c5H8Wce4zv0", guideId:"USrMY24mYfw"},
+  {name:"晴天", artist:"周杰倫", videoId:"xIkhFCNxGMs", guideId:"aVaEc01iqRw"},
+  {name:"稻香", artist:"周杰倫", videoId:"pau-7NYAWE8", guideId:"5KIkfD-I4gw"},
+  {name:"簡單愛", artist:"周杰倫", videoId:"wJt-B0hIcmg", guideId:"a_U25LrBomI"},
+  {name:"挪威的森林", artist:"伍佰", videoId:"R1hFQtLJu6w", guideId:"u5UkEks7JYQ"},
+  {name:"浪人情歌", artist:"伍佰", videoId:"FFe3HfcGnQE", guideId:"ATmRHbxCkP4"},
+  {name:"溫柔", artist:"五月天", videoId:"qGy_zKx9XUQ", guideId:"GHhWZiOriac"},
+  {name:"倔強", artist:"五月天", videoId:"pm-u5qsj0q4", guideId:"QFb9pI2Gbmw"},
+  {name:"突然好想你", artist:"五月天", videoId:"DxpcZ_UwwPo", guideId:"kHY2Mp13mA8"},
+  {name:"天黑黑", artist:"孫燕姿", videoId:"hm7JT91m9qY", guideId:"soYoOBLas1U"},
+  {name:"遇見", artist:"孫燕姿", videoId:"P-MQ7z7S9Vg", guideId:"5uDUn5zW8Co"},
+  {name:"手放開", artist:"李聖傑", videoId:"0UejEILJk5I", guideId:"I2ad7YRLgiU"},
+  {name:"你那麼愛她", artist:"李聖傑／林隆璇", videoId:"bSVl220uJCk", guideId:"B6Uc-LBuIac"},
+  {name:"勢在必行", artist:"陳勢安／畢書盡", videoId:"XUe_Kofkdps", guideId:"god72NnemqY"},
+  {name:"好愛好散", artist:"陳勢安", videoId:"BfJHUn302w8", guideId:"qpnHgfaDIUU"}
+];
+var ARTIST_GROUPS = [
+  {title:"台語歌星", artists:["江蕙","黃乙玲","葉啟田","翁立友","黃妃","王識賢","茄子蛋","曾瑋中","邱軍","黃奇斌"]},
+  {title:"國語歌星", artists:["周杰倫","伍佰","五月天","孫燕姿","李聖傑","陳勢安","李佳薇","艾薇","盧廣仲","李榮浩"]}
+];
 
 var queue = loadJSON("ktv_queue", []);
 var counts = loadJSON("ktv_counts", {});
+var prefMode = loadJSON("ktv_mode", "acc"); /* acc=消人聲 guide=導唱 */
+if (prefMode !== "guide") prefMode = "acc";
 var currentIndex = -1;
 var player = null;
 var playerReady = false;
@@ -197,6 +296,7 @@ var isPlaying = false;
 var started = false;
 var wakeLock = null;
 var currentTab = "taiwanese";
+var currentArtist = null;
 
 function loadJSON(key, fallback) {
   try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -217,18 +317,63 @@ function toast(msg) {
   t.textContent = msg;
   t.style.display = "block";
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.style.display = "none"; }, 2200);
+  toastTimer = setTimeout(function () { t.style.display = "none"; }, 2400);
+}
+function allSongs() {
+  var out = [];
+  ["taiwanese","mandarin","classic"].forEach(function (k) { out = out.concat(SONGS[k]); });
+  return out.concat(EXTRA);
+}
+function modeLabel(mode) { return mode === "guide" ? "導唱" : "消人聲"; }
+function songVideoId(item) {
+  return (item.mode === "guide" && item.guideId) ? item.guideId : item.videoId;
 }
 
-/* ---------- 排行榜 / 我常唱 ---------- */
+/* ---------- 模式切換 ---------- */
+function renderModeBar() {
+  var cur = queue[currentIndex];
+  var mode = cur ? cur.mode : prefMode;
+  $("modeAccBtn").classList.toggle("active", mode === "acc");
+  $("modeGuideBtn").classList.toggle("active", mode === "guide");
+  var noGuide = !!(cur && !cur.guideId);
+  $("modeGuideBtn").disabled = noGuide;
+  $("modeGuideBtn").innerHTML = noGuide
+    ? "🧑‍🎤 導唱<small>這首沒有導唱版</small>"
+    : "🧑‍🎤 導唱<small>有原唱帶著唱</small>";
+}
+function setMode(mode) {
+  prefMode = mode;
+  saveJSON("ktv_mode", prefMode);
+  var cur = queue[currentIndex];
+  if (started && cur) {
+    if (mode === "guide" && !cur.guideId) { toast("這首沒有導唱版"); renderModeBar(); return; }
+    if (cur.mode !== mode) {
+      cur.mode = mode;
+      saveJSON("ktv_queue", queue);
+      var t = 0;
+      try { t = player && player.getCurrentTime ? Math.max(0, player.getCurrentTime() - 1) : 0; } catch (e) {}
+      if (playerReady && player.loadVideoById) {
+        player.loadVideoById({videoId: songVideoId(cur), startSeconds: t});
+      }
+      toast("換成" + modeLabel(mode) + "，接著唱");
+      renderQueue();
+    }
+  } else {
+    toast("點歌會用「" + modeLabel(mode) + "」");
+  }
+  renderModeBar();
+}
+$("modeAccBtn").addEventListener("click", function () { setMode("acc"); });
+$("modeGuideBtn").addEventListener("click", function () { setMode("guide"); });
+
+/* ---------- 排行榜 / 歌星 / 我常唱 ---------- */
 function favoriteSongs() {
   var all = {};
-  ["taiwanese","mandarin","classic"].forEach(function (k) {
-    SONGS[k].forEach(function (s) { all[s.videoId] = s; });
-  });
+  allSongs().forEach(function (s) { all[s.videoId] = s; });
   Object.keys(counts).forEach(function (id) {
     if (!all[id] && counts[id].name) {
-      all[id] = {name: counts[id].name, artist: counts[id].artist || "", videoId: id};
+      all[id] = {name: counts[id].name, artist: counts[id].artist || "",
+        videoId: id, guideId: counts[id].guideId || null};
     }
   });
   return Object.keys(counts)
@@ -237,20 +382,20 @@ function favoriteSongs() {
     .slice(0, 20)
     .map(function (id) { return all[id]; });
 }
-function renderSongs() {
-  var list = currentTab === "favorites" ? favoriteSongs() : SONGS[currentTab];
-  var box = $("songList");
-  if (!list.length) {
-    box.innerHTML = '<div class="empty">還沒有常唱的歌。<br>先去排行榜點幾首，唱過的會自己記在這裡。</div>';
-    return;
-  }
-  box.innerHTML = list.map(function (s, i) {
-    return '<button class="song" data-vid="' + esc(s.videoId) + '">' +
-      '<span class="rank">' + (i + 1) + '</span>' +
-      '<span><span class="name">' + esc(s.name) + '</span><br>' +
-      '<span class="artist">' + esc(s.artist) + '</span></span>' +
-      '<span class="add">＋點歌</span></button>';
-  }).join("");
+function artistSongs(artist) {
+  return allSongs().filter(function (s) {
+    return s.artist === artist || s.artist.indexOf(artist + "／") === 0;
+  });
+}
+function songButton(s, i, showRank) {
+  return '<button class="song" data-vid="' + esc(s.videoId) + '">' +
+    (showRank ? '<span class="rank">' + (i + 1) + '</span>' : '') +
+    '<span><span class="name">' + esc(s.name) + '</span><br>' +
+    '<span class="artist">' + esc(s.artist) + '</span></span>' +
+    '<span class="add">＋點歌<small>' + (s.guideId ? "消人聲／導唱都有" : "只有消人聲") +
+    '</small></span></button>';
+}
+function bindSongButtons(box, list) {
   Array.prototype.forEach.call(box.querySelectorAll(".song"), function (btn) {
     btn.addEventListener("click", function () {
       var song = list.filter(function (s) { return s.videoId === btn.dataset.vid; })[0];
@@ -258,23 +403,68 @@ function renderSongs() {
     });
   });
 }
+function renderSongs() {
+  var box = $("songList");
+  if (currentTab === "artists") {
+    if (!currentArtist) {
+      box.innerHTML = ARTIST_GROUPS.map(function (g) {
+        return '<div class="sectionTitle">' + esc(g.title) + '</div><div class="artistGrid">' +
+          g.artists.map(function (a) {
+            return '<button class="artistBtn" data-artist="' + esc(a) + '">' + esc(a) +
+              '<small>' + artistSongs(a).length + ' 首</small></button>';
+          }).join("") + '</div>';
+      }).join("");
+      Array.prototype.forEach.call(box.querySelectorAll(".artistBtn"), function (btn) {
+        btn.addEventListener("click", function () {
+          currentArtist = btn.dataset.artist;
+          renderSongs();
+        });
+      });
+    } else {
+      var list = artistSongs(currentArtist);
+      box.innerHTML = '<button class="backBtn" id="artistBack">⬅ 回歌星名單</button>' +
+        '<div class="sectionTitle">🎤 ' + esc(currentArtist) + '（' + list.length + ' 首）</div>' +
+        list.map(function (s, i) { return songButton(s, i, false); }).join("");
+      $("artistBack").addEventListener("click", function () {
+        currentArtist = null;
+        renderSongs();
+      });
+      bindSongButtons(box, list);
+    }
+    return;
+  }
+  var songs = currentTab === "favorites" ? favoriteSongs() : SONGS[currentTab];
+  if (!songs.length) {
+    box.innerHTML = '<div class="empty">還沒有常唱的歌。<br>先去排行榜點幾首，唱過的會自己記在這裡。</div>';
+    return;
+  }
+  box.innerHTML = songs.map(function (s, i) { return songButton(s, i, true); }).join("");
+  bindSongButtons(box, songs);
+}
 $("tabs").addEventListener("click", function (e) {
   var btn = e.target.closest(".tab");
   if (!btn) return;
   currentTab = btn.dataset.tab;
+  if (currentTab !== "artists") currentArtist = null;
   Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
     t.classList.toggle("active", t === btn);
   });
   renderSongs();
 });
 
-/* ---------- 佇列 ---------- */
+/* ---------- 佇列：點歌一律排隊，不打斷正在唱的歌 ---------- */
 function addToQueue(song) {
-  queue.push({name: song.name, artist: song.artist || "", videoId: song.videoId});
+  var mode = (prefMode === "guide" && song.guideId) ? "guide" : "acc";
+  queue.push({name: song.name, artist: song.artist || "", videoId: song.videoId,
+    guideId: song.guideId || null, mode: mode});
   saveJSON("ktv_queue", queue);
   renderQueue();
   updateOverlay();
-  toast("已點〈" + song.name + "〉，排第 " + queue.length + " 首");
+  if (started && currentIndex >= 0) {
+    toast("已排第 " + queue.length + " 首〈" + song.name + "〉（" + modeLabel(mode) + "），不打斷現在這首");
+  } else {
+    toast("已點〈" + song.name + "〉（" + modeLabel(mode) + "），排第 " + queue.length + " 首");
+  }
 }
 function renderQueue() {
   $("queueCount").textContent = queue.length;
@@ -284,9 +474,13 @@ function renderQueue() {
   } else {
     box.innerHTML = queue.map(function (s, i) {
       var playing = i === currentIndex;
+      var mode = s.mode || "acc";
       return '<div class="queueItem' + (playing ? " playing" : "") + '">' +
         '<div class="qname">' + (playing ? "🎤 " : (i + 1) + ". ") + esc(s.name) +
         (s.artist ? '<br><span class="qartist">' + esc(s.artist) + '</span>' : "") + '</div>' +
+        '<button class="qbtn mode' + (mode === "guide" ? " guide" : "") + '" data-act="mode" data-i="' + i + '"' +
+          (s.guideId ? "" : " disabled") + '>' +
+          (s.guideId ? modeLabel(mode) + " ⇄" : "只有消人聲") + '</button>' +
         (!playing && i > currentIndex
           ? '<button class="qbtn cut" data-act="cut" data-i="' + i + '">插播</button>' : "") +
         '<button class="qbtn del" data-act="del" data-i="' + i + '">刪除</button></div>';
@@ -294,19 +488,31 @@ function renderQueue() {
     Array.prototype.forEach.call(box.querySelectorAll(".qbtn"), function (btn) {
       btn.addEventListener("click", function () {
         var i = parseInt(btn.dataset.i, 10);
-        if (btn.dataset.act === "cut") {
-          var item = queue.splice(i, 1)[0];
-          queue.splice(currentIndex + 1, 0, item);
+        if (btn.dataset.act === "mode") {
+          var item = queue[i];
+          if (!item.guideId) return;
+          var newMode = item.mode === "guide" ? "acc" : "guide";
+          if (i === currentIndex && started) {
+            setMode(newMode);
+          } else {
+            item.mode = newMode;
+            saveJSON("ktv_queue", queue);
+            renderQueue();
+            toast("〈" + item.name + "〉改成" + modeLabel(newMode));
+          }
+        } else if (btn.dataset.act === "cut") {
+          var moved = queue.splice(i, 1)[0];
+          queue.splice(currentIndex + 1, 0, moved);
           saveJSON("ktv_queue", queue);
           renderQueue(); updateNowPlaying();
-          toast("〈" + item.name + "〉插播，下一首就唱");
+          toast("〈" + moved.name + "〉插播，下一首就唱");
         } else {
           if (btn.dataset.confirm === "1") {
             var removed = queue.splice(i, 1)[0];
             if (i < currentIndex) currentIndex--;
             else if (i === currentIndex) { currentIndex = -1; started = false; stopPlayer(); }
             saveJSON("ktv_queue", queue);
-            renderQueue(); updateNowPlaying(); updateOverlay();
+            renderQueue(); updateNowPlaying(); updateOverlay(); renderModeBar();
             toast("已刪除〈" + removed.name + "〉");
           } else {
             btn.dataset.confirm = "1";
@@ -327,9 +533,10 @@ function updateNowPlaying() {
   var cur = queue[currentIndex];
   var nxt = queue[currentIndex + 1];
   $("nowPlaying").textContent = cur
-    ? "🎤 正在唱：" + cur.name + (cur.artist ? "（" + cur.artist + "）" : "")
+    ? "🎤 正在唱：" + cur.name + (cur.artist ? "（" + cur.artist + "）" : "") +
+      "・" + modeLabel(cur.mode || "acc")
     : (queue.length ? "已點 " + queue.length + " 首，按「開始唱」" : "還沒點歌");
-  $("nextUp").textContent = nxt ? "下一首：" + nxt.name : "";
+  $("nextUp").textContent = nxt ? "下一首：" + nxt.name + "（" + modeLabel(nxt.mode || "acc") + "）" : "";
 }
 function updateOverlay() {
   var overlay = $("startOverlay");
@@ -378,16 +585,20 @@ function playAt(index) {
   currentIndex = index;
   started = true;
   var song = queue[index];
+  if (!song.mode) song.mode = "acc";
   counts[song.videoId] = counts[song.videoId] || {n: 0, name: song.name, artist: song.artist};
   counts[song.videoId].n++;
   counts[song.videoId].name = song.name;
   counts[song.videoId].artist = song.artist;
+  counts[song.videoId].guideId = song.guideId || null;
   saveJSON("ktv_counts", counts);
+  saveJSON("ktv_queue", queue);
   if (currentTab === "favorites") renderSongs();
   renderQueue();
   updateOverlay();
+  renderModeBar();
   if (playerReady && player.loadVideoById) {
-    player.loadVideoById(song.videoId);
+    player.loadVideoById(songVideoId(song));
     setTimeout(function () {
       if (!isPlaying && started && queue[currentIndex] === song) {
         var overlay = $("startOverlay");
@@ -409,6 +620,19 @@ function playNext(auto) {
     updateNowPlaying();
   }
 }
+function cutSong() {
+  if (!started) {
+    if (queue.length) playAt(0);
+    else toast("後面沒歌了，先點歌");
+    return;
+  }
+  if (currentIndex + 1 < queue.length) {
+    toast("切歌！下一首〈" + queue[currentIndex + 1].name + "〉");
+    playAt(currentIndex + 1);
+  } else {
+    toast("後面沒歌了，先點歌");
+  }
+}
 function stopPlayer() {
   isPlaying = false;
   $("playPauseBtn").textContent = "▶ 播放";
@@ -428,41 +652,133 @@ $("playPauseBtn").addEventListener("click", function () {
   if (!playerReady) return;
   if (isPlaying) player.pauseVideo(); else player.playVideo();
 });
-$("nextBtn").addEventListener("click", function () {
-  if (!started && queue.length) { playAt(0); return; }
-  playNext(false);
-});
+$("nextBtn").addEventListener("click", cutSong);
+$("cutBtn").addEventListener("click", cutSong);
 $("replayBtn").addEventListener("click", function () {
   if (!started || currentIndex < 0) { toast("還沒開始唱"); return; }
   if (playerReady && player.seekTo) { player.seekTo(0, true); player.playVideo(); }
 });
 
-/* ---------- 掌聲 ---------- */
+/* ---------- 大畫面 / 全螢幕 + 點歌面板 ---------- */
+function enterBigMode() {
+  document.body.classList.add("bigmode");
+  $("bigBtn").textContent = "✕ 結束大畫面";
+  var el = document.documentElement;
+  var req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) {
+    try {
+      var p = req.call(el);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  toast("大畫面模式：按「🎵 點歌」選歌，不會打斷正在唱的歌");
+}
+function exitBigMode() {
+  document.body.classList.remove("bigmode");
+  document.body.classList.remove("panelOpen");
+  $("bigBtn").textContent = "⛶ 大畫面";
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    var exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) { try { exit.call(document); } catch (e) {} }
+  }
+}
+$("bigBtn").addEventListener("click", function () {
+  if (document.body.classList.contains("bigmode")) exitBigMode();
+  else enterBigMode();
+});
+$("panelBtn").addEventListener("click", function () {
+  document.body.classList.toggle("panelOpen");
+});
+$("panelClose").addEventListener("click", function () {
+  document.body.classList.remove("panelOpen");
+});
+document.addEventListener("fullscreenchange", function () {
+  if (!document.fullscreenElement && document.body.classList.contains("bigmode")) {
+    /* 使用者用系統手勢退出全螢幕時，保留大畫面模式，點歌面板照樣可用 */
+  }
+});
+
+/* ---------- 掌聲：一群人拍手（純合成，不外連音檔） ---------- */
 var audioCtx = null;
+var clapMaster = null;
+var clapSources = [];
+function makeImpulse(ctx, seconds, decay) {
+  var rate = ctx.sampleRate;
+  var len = Math.floor(rate * seconds);
+  var buffer = ctx.createBuffer(2, len, rate);
+  for (var ch = 0; ch < 2; ch++) {
+    var data = buffer.getChannelData(ch);
+    for (var i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+  }
+  return buffer;
+}
+function stopClaps() {
+  clapSources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+  clapSources = [];
+  if (clapMaster) { try { clapMaster.disconnect(); } catch (e) {} clapMaster = null; }
+}
 function clapSound() {
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === "suspended") audioCtx.resume();
-    for (var burst = 0; burst < 14; burst++) {
-      (function (delay) {
-        var t = audioCtx.currentTime + delay;
-        var len = audioCtx.sampleRate * 0.09;
-        var buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-        var data = buffer.getChannelData(0);
-        for (var i = 0; i < len; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
-        }
-        var src = audioCtx.createBufferSource();
-        src.buffer = buffer;
-        var filter = audioCtx.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.value = 1200 + Math.random() * 900;
-        var gain = audioCtx.createGain();
-        gain.gain.value = 0.5;
-        src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
-        src.start(t);
-      })(Math.random() * 1.6);
+    stopClaps(); /* 連按先停前一個，不爆音 */
+    var ctx = audioCtx;
+    var now = ctx.currentTime;
+    var master = ctx.createGain();
+    master.gain.value = 0.9;
+    var comp = ctx.createDynamicsCompressor();
+    master.connect(comp);
+    comp.connect(ctx.destination);
+    /* KTV 包廂空間感：convolver reverb 混濕聲 */
+    var verb = ctx.createConvolver();
+    verb.buffer = makeImpulse(ctx, 1.8, 2.6);
+    var wet = ctx.createGain();
+    wet.gain.value = 0.35;
+    master.connect(verb);
+    verb.connect(wet);
+    wet.connect(comp);
+    clapMaster = master;
+
+    var total = 120; /* 約 120 下拍手，像一群人 */
+    var duration = 3.0;
+    for (var n = 0; n < total; n++) {
+      /* 密度先密後疏：指數分布 */
+      var t = now + duration * (1 - Math.pow(1 - Math.random(), 1.6)) * 0.92
+        + Math.random() * 0.05;
+      var fade = 1 - (t - now) / (duration + 0.6);
+      var len = Math.floor(ctx.sampleRate * (0.05 + Math.random() * 0.05));
+      var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        var env = Math.pow(1 - i / len, 2.2);
+        /* 每下拍手有 2-3 個小峰，像手掌接觸 */
+        var peaks = 0.6 + 0.4 * Math.sin(i / len * Math.PI * (2 + Math.random() * 2));
+        data[i] = (Math.random() * 2 - 1) * env * peaks;
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = buffer;
+      var filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1200 + Math.random() * 1300; /* 1200-2500Hz 隨機 */
+      filter.Q.value = 0.9 + Math.random() * 0.9;
+      var gain = ctx.createGain();
+      gain.gain.value = (0.10 + Math.random() * 0.30) * Math.max(0.25, fade);
+      var pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      src.connect(filter);
+      filter.connect(gain);
+      if (pan) {
+        pan.pan.value = Math.random() * 1.6 - 0.8;
+        gain.connect(pan);
+        pan.connect(master);
+      } else {
+        gain.connect(master);
+      }
+      src.start(t);
+      clapSources.push(src);
     }
+    setTimeout(stopClaps, 4200);
   } catch (e) {}
 }
 $("clapBtn").addEventListener("click", function () {
@@ -482,7 +798,7 @@ $("clapBtn").addEventListener("click", function () {
   }
 });
 
-/* ---------- 找歌 / 貼連結 ---------- */
+/* ---------- 找歌 / 貼連結（排隊，不打斷） ---------- */
 $("searchBtn").addEventListener("click", function () {
   var q = $("searchInput").value.trim();
   if (!q) { toast("先打歌名"); return; }
@@ -503,10 +819,10 @@ $("linkBtn").addEventListener("click", function () {
       encodeURIComponent("https://www.youtube.com/watch?v=" + id) + "&format=json")
     .then(function (r) { if (!r.ok) throw new Error("oembed"); return r.json(); })
     .then(function (data) {
-      addToQueue({name: data.title || "自選歌曲", artist: "", videoId: id});
+      addToQueue({name: data.title || "自選歌曲", artist: "", videoId: id, guideId: null});
     })
     .catch(function () {
-      addToQueue({name: "自選歌曲", artist: "", videoId: id});
+      addToQueue({name: "自選歌曲", artist: "", videoId: id, guideId: null});
     });
 });
 
@@ -526,9 +842,11 @@ document.addEventListener("visibilitychange", function () {
 });
 
 /* ---------- 啟動 ---------- */
+queue.forEach(function (s) { if (!s.mode) s.mode = "acc"; });
 renderSongs();
 renderQueue();
 updateOverlay();
+renderModeBar();
 </script>
 </body>
 </html>
