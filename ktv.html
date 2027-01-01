@@ -63,6 +63,9 @@
     background:#2a1450; color:#fff; cursor:pointer; min-width:76px; }
   .favBtn.on { background:#e91e7c; border-color:#ff7ab8; }
   .favBtn small { display:block; font-size:15px; font-weight:700; }
+  .cutBtn { font-size:22px; font-weight:800; padding:0 16px; border-radius:16px;
+    border:2px solid #ffb300; background:#ffb300; color:#3a2400; cursor:pointer; min-width:84px; }
+  .cutBtn small { display:block; font-size:15px; font-weight:700; }
   .song .rank { font-size:26px; font-weight:800; color:#ffb3d1; min-width:44px; text-align:center; }
   .song .name { font-size:27px; font-weight:700; line-height:1.25; }
   .song .artist { font-size:20px; color:#d8c8f5; }
@@ -1089,6 +1092,7 @@ function songButton(s, i, showRank) {
     '<span class="artist">' + esc(s.artist) + '</span></span>' +
     '<span class="add">＋點歌<small>' + (s.guideId && s.videoId ? "導唱／消人聲都有" : (s.guideId ? "只有導唱" : "只有消人聲")) +
     '</small></span></button>' +
+    '<button class="cutBtn" data-cut="' + esc(songKey(s)) + '">⏭ 插播<small>下一首唱</small></button>' +
     '<button class="favBtn' + (fav ? " on" : "") + '" data-fav="' + esc(songKey(s)) + '">' +
     (fav ? "❤️" : "🤍") + '<small>' + (fav ? "已最愛" : "加入最愛") + '</small></button></div>';
 }
@@ -1097,6 +1101,12 @@ function bindSongButtons(box, list) {
     btn.addEventListener("click", function () {
       var song = list.filter(function (s) { return songKey(s) === btn.dataset.vid; })[0];
       if (song) addToQueue(song);
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".cutBtn"), function (btn) {
+    btn.addEventListener("click", function () {
+      var song = list.filter(function (s) { return songKey(s) === btn.dataset.cut; })[0];
+      if (song) addToQueue(song, true);
     });
   });
   Array.prototype.forEach.call(box.querySelectorAll(".favBtn"), function (btn) {
@@ -1247,21 +1257,29 @@ $("autoBtn").addEventListener("click", function () {
 });
 
 /* ---------- 佇列：點歌一律排隊，不打斷正在唱的歌 ---------- */
-function addToQueue(song) {
+function addToQueue(song, cut) {
   var mode = prefMode;
   if (mode === "guide" && !song.guideId) mode = "acc";
   if (mode === "acc" && !song.videoId) mode = "guide";
   var item = {name: song.name, artist: song.artist || "", videoId: song.videoId,
     guideId: song.guideId || null, mode: mode};
   var insertAt = queue.length;
-  for (var qi = Math.max(currentIndex + 1, 0); qi < queue.length; qi++) {
-    if (queue[qi].auto) { insertAt = qi; break; } /* 自己點的排在自動排的前面 */
+  if (cut) {
+    insertAt = started && currentIndex >= 0 ? currentIndex + 1 : 0; /* 插播：下一首就唱 */
+  } else {
+    for (var qi = Math.max(currentIndex + 1, 0); qi < queue.length; qi++) {
+      if (queue[qi].auto) { insertAt = qi; break; } /* 自己點的排在自動排的前面 */
+    }
   }
   queue.splice(insertAt, 0, item);
   saveJSON("ktv_queue", queue);
   renderQueue();
   updateOverlay();
-  if (started && currentIndex >= 0) {
+  if (cut && started && currentIndex >= 0) {
+    toast("⏭ 插播〈" + song.name + "〉（" + modeLabel(mode) + "），下一首就唱，不打斷現在這首");
+  } else if (cut) {
+    toast("⏭ 插播〈" + song.name + "〉（" + modeLabel(mode) + "），排第一首，按開始唱就唱這首");
+  } else if (started && currentIndex >= 0) {
     toast("已排第 " + (insertAt + 1) + " 首〈" + song.name + "〉（" + modeLabel(mode) + (mode !== prefMode ? "，這首只有" + modeLabel(mode) : "") + "），不打斷現在這首");
   } else {
     toast("已點〈" + song.name + "〉（" + modeLabel(mode) + "），排第 " + (insertAt + 1) + " 首");
