@@ -55,7 +55,7 @@ button{font-family:inherit;cursor:pointer;border:0;border-radius:16px}
 <p class="note">熱門速度＝總點閱÷（上傳天數＋2），舊片總點閱高不代表現在熱；資料更新 2027-01-02，非 YouTube 官方排行榜。播不出來時：<a id="ytOpen" href="#" target="_blank" rel="noopener" style="color:#fde68a">在 YouTube 開啟這一首</a></p>
 </div><div id="toast"></div>
 <script>
-const HASH="d9bbcec408cad8a1245a423334fafcc7ec35cdbd3a53582692d4934c3c0a8274";
+const HASH="2d93384c02d328da0f7aeddce9225878c8d14ac0f14d5220adda95cd00bd907f";
 const V={
 "lLA_9izGeLo":["EURO DANCE PART2 - NEW 2027 NON STOP DISCO PARTY MIX [ DJ BLUZ ] ORIGINAL MIX","DJ BLUZ PINOY","1:26:46",5206,"3 個月前",4782861,"vocal","edm",90,null],
 "zwRMJGRx6HM":["Nonstop Party Remix 2026 | Latest Bollywood Hindi Songs Mashup | DJ Mix | DJ SOPHIE","DJ Sophie","53:07",3187,"2 個月前",3379930,"vocal","edm",60,null],
@@ -132,6 +132,8 @@ thai:["AVTcuGcf6mQ","ynShBZQklpI","SOMBtMDQyXM","j_xPSSbf3I4","bWMcP4pVQ2k","2ME
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let favs=store.get('dj_favs',[]),dislikes=store.get('dj_dislikes',[]);
+let stats=store.get('dj_stats',{}),favTimes=store.get('dj_fav_times',{});
+let sessionId=null,sessionListen=0,sessionCounted=false,lastTickT=null,suppressSkip=false;
 let tab='recent',sortMode='hot',queue=[],qpos=-1,order=[],opos=-1,shuffleOn=false,repeatMode=0,player=null,playerReady=false,playing=false,failCount=0,currentId=null;
 const TABS=[['recent','🔥 最近熱門'],['latest','✨ 最新熱門'],['dj','🎧 DJ混音'],['edm','⚡ EDM'],['thai','🇹🇭 泰國 Remix'],['chinese','🇨🇳 中文'],['rec','🎯 為你推薦'],['fav','❤️ 我的最愛']];
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -141,24 +143,69 @@ function fmtHot(id){const h=hot(id);return h>=10000?(h/10000).toFixed(1)+'萬/�
 function catLabel(c){return({dj:'DJ混音',edm:'EDM',thai:'泰國 Remix','chinese-thai':'中文泰式 Remix','chinese-dj':'中文 DJ 夜店混音'}[c]||c)}
 function subStyle(id){const cat=V[id][7];if(cat==='chinese-thai')return'中文歌泰國 Remix';if(cat==='chinese-dj')return'中文 DJ 夜店混音';const t=V[id][0];if(/สามช่า|3 ช่า|สามชา/.test(t))return'泰國三恰';if(/ตื๊ด/.test(t))return'泰國夜店嗨歌';if(/สายย่อ/.test(t))return'泰式慢搖';if(V[id][7].includes('thai')&&/[\u4e00-\u9fff]/.test(t))return'中文歌泰國 Remix';if(V[id][7].includes('thai'))return'泰國 Remix';return''}
 function isLong(id){return V[id][3]>=1800}
+
+function stat(id){if(!stats[id])stats[id]={plays:0,listenSec:0,skips:0,completes:0,lastPlayed:0};return stats[id]}
+function saveStats(){store.set('dj_stats',stats)}
+function favWeight(id){const ts=favTimes[id]||(Date.now()-30*864e5);const age=Math.max(0,(Date.now()-ts)/864e5);return Math.max(0.3,1/(1+age/30))}
+function ensureSession(id){if(sessionId!==id){sessionId=id;sessionListen=0;sessionCounted=false;lastTickT=null}}
+function flushTick(){if(!sessionId||!player||!player.getCurrentTime)return;let t;try{t=player.getCurrentTime()}catch(e){return}
+ if(lastTickT!=null){const d=t-lastTickT;if(d>0&&d<=10){sessionListen+=d;const st=stat(sessionId);st.listenSec=Math.round((st.listenSec+d)*10)/10;st.lastPlayed=Date.now();saveStats()}}
+ lastTickT=t;}
+setInterval(()=>{if(playing)flushTick()},5000);
+function endSession(ended){if(!sessionId)return;flushTick();
+ if(!ended&&!suppressSkip&&sessionCounted&&sessionListen<30){stat(sessionId).skips++;saveStats()}
+ sessionId=null;sessionListen=0;sessionCounted=false;lastTickT=null;suppressSkip=false;}
 function recommend(){
  const all=[...new Set(Object.values(LISTS).flat())].filter(id=>!favs.includes(id)&&!dislikes.includes(id));
- const scored=all.map(id=>{let s=0;const why=[];const v=V[id];
-  if(favs.length>=3){
-   const fc={},cc={};let longF=0,pureF=0;const subs={};
-   favs.forEach(f=>{if(!V[f])return;V[f][7].split(' ').forEach(c=>fc[c]=(fc[c]||0)+1);cc[V[f][1]]=(cc[V[f][1]]||0)+1;if(isLong(f))longF++;if(V[f][6]!=='vocal')pureF++;const ss=subStyle(f);if(ss)subs[ss]=(subs[ss]||0)+1});
-   v[7].split(' ').forEach(c=>{if(fc[c]){s+=fc[c]*3;why.push('你收藏了 '+fc[c]+' 首'+catLabel(c))}});
-   const ss=subStyle(id);if(ss&&subs[ss]){s+=subs[ss]*4;why.unshift('因為你收藏了 '+subs[ss]+' 首'+ss)}
-   if(isLong(id)&&longF){s+=longF*2;why.push('30 分鐘以上長混音')}
-   if(v[6]!=='vocal'&&pureF){s+=pureF*2;why.push('純音樂／少人聲')}
-   if(cc[v[1]]){s+=cc[v[1]]*3;why.push('同頻道 '+v[1])}
-  }else{
-   const ss=subStyle(id);if(ss==='泰國夜店嗨歌'||ss==='泰國三恰'||ss==='中文歌泰國 Remix'||ss==='中文 DJ 夜店混音'){s+=6;why.push(ss)}else if(v[7].includes('thai')){s+=3;why.push('泰國 Remix')}
+ const hasStats=Object.values(stats).some(st=>st&&(st.listenSec>0||st.skips>0||st.completes>0));
+ const cold=favs.length<3&&!hasStats;
+ // taste profile
+ const subW={},catW={},chanW={},subFavN={},subFavRecentN={},catFavN={},subListenMin={};
+ let longW=0,pureW=0;
+ const add=(id,w)=>{if(!V[id]||!w)return;const ss=subStyle(id);if(ss)subW[ss]=(subW[ss]||0)+w;
+  V[id][7].split(' ').forEach(c=>catW[c]=(catW[c]||0)+w);
+  chanW[V[id][1]]=(chanW[V[id][1]]||0)+w;
+  if(isLong(id))longW+=w;if(V[id][6]!=='vocal')pureW+=w;};
+ favs.forEach(f=>{if(!V[f])return;const w=favWeight(f);add(f,w);
+  const ss=subStyle(f);if(ss){subFavN[ss]=(subFavN[ss]||0)+1;
+   if(favTimes[f]&&Date.now()-favTimes[f]<=14*864e5)subFavRecentN[ss]=(subFavRecentN[ss]||0)+1;}
+  V[f][7].split(' ').forEach(c=>catFavN[c]=(catFavN[c]||0)+1);});
+ Object.keys(stats).forEach(id=>{if(!V[id])return;const st=stats[id];const mins=(st.listenSec||0)/60;
+  const ss=subStyle(id);if(ss&&mins>0)subListenMin[ss]=(subListenMin[ss]||0)+mins;
+  if(st.listenSec>=300||st.completes>0){const str=Math.min(2.5,0.5+mins/30+(st.completes||0)*0.3);add(id,str*0.8);}
+  if(st.skips>0)add(id,-Math.min(st.skips,3)*0.25);});
+ dislikes.forEach(id=>{if(!V[id])return;const ss=subStyle(id);if(ss)subW[ss]=(subW[ss]||0)-0.8;
+  V[id][7].split(' ').forEach(c=>catW[c]=(catW[c]||0)-0.5);});
+ const cap=w=>Math.max(-4,Math.min(4,w||0));
+ const scored=all.map(id=>{let s=0;const why=[];const v=V[id];const ss=subStyle(id);const st=stats[id];
+  if(cold){
+   if(ss==='泰國夜店嗨歌'||ss==='泰國三恰'||ss==='中文歌泰國 Remix'||ss==='中文 DJ 夜店混音'){s+=6;why.push(ss)}
+   else if(v[7].includes('thai')){s+=3;why.push('泰國 Remix')}
    if(isLong(id)){s+=5;why.push('30 分鐘以上長混音')}
    if(v[6]!=='vocal'){s+=4;why.push('純音樂／少人聲')}
    why.push('依你先前選的口味初步推薦');
+  }else{
+   if(ss&&subW[ss])s+=cap(subW[ss])*4;
+   v[7].split(' ').forEach(c=>{if(catW[c])s+=cap(catW[c])*3});
+   if(chanW[v[1]])s+=cap(chanW[v[1]])*3;
+   if(isLong(id))s+=Math.min(Math.max(longW,0),3)*2;
+   if(v[6]!=='vocal')s+=Math.min(Math.max(pureW,0),3)*2;
+   if(st&&st.listenSec>=300){const mins=Math.round(st.listenSec/60);s+=Math.min(6,2+mins/10);why.push('你聽了 '+mins+' 分鐘還沒收藏')}
+   if(st&&st.completes>0)s+=2;
+   if(st&&st.skips>0)s-=Math.min(6,st.skips*2);
+   if(ss&&subFavRecentN[ss])why.push('最近收藏了 '+subFavRecentN[ss]+' 首'+ss);
+   else if(ss&&subFavN[ss])why.push('因為你收藏了 '+subFavN[ss]+' 首'+ss);
+   if(ss&&subListenMin[ss]>=10)why.push('因為你常聽'+ss+'（共 '+Math.round(subListenMin[ss])+' 分鐘）');
+   const bestCat=v[7].split(' ').filter(c=>catFavN[c]).sort((a,b)=>catFavN[b]-catFavN[a])[0];
+   if(bestCat)why.push('你收藏了 '+catFavN[bestCat]+' 首'+catLabel(bestCat));
+   const hotCat=v[7].split(' ').filter(c=>catW[c]>0.5).sort((a,b)=>catW[b]-catW[a])[0];
+   if(hotCat&&!bestCat&&catLabel(hotCat)!==ss)why.push('因為你常聽'+catLabel(hotCat));
+   if(chanW[v[1]]>0.5)why.push('同頻道 '+v[1]);
+   if(isLong(id)&&longW>0.5)why.push('30 分鐘以上長混音');
+   if(v[6]!=='vocal'&&pureW>0.5)why.push('純音樂／少人聲');
+   if(!why.length)why.push('依你聽歌習慣推薦');
   }
-  s+=Math.min(3,Math.log10(v[5]+1)-4);
+  s+=Math.min(2.5,Math.max(0,Math.log10(hot(id)+1)-3)*0.8);
   return{id,s,why:[...new Set(why)].slice(0,2).join('・')}});
  return scored.sort((a,b)=>b.s-a.s).slice(0,20);
 }
@@ -177,7 +224,8 @@ function renderTabs(){$('tabs').innerHTML=TABS.map(([k,label])=>'<button data-ta
 function renderSort(){const el=$('sortRow');if(tab==='rec'){el.innerHTML='<button disabled style="opacity:.6">🎯 推薦頁依你的口味排序</button>';return}el.innerHTML=[['hot','🔥 熱門速度'],['views','👀 總點閱'],['default','預設順序']].map(([k,label])=>'<button data-sort="'+k+'" class="'+(sortMode===k?'on':'')+'">'+label+'</button>').join('');document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sortMode=b.dataset.sort;render()})}
 function render(){
  renderTabs();renderSort();const{ids,whyMap}=currentList();let html='';
- if(tab==='rec'&&favs.length<3)html+='<p class="note" style="font-size:17px">先收藏 3 首喜歡的，我就照你的口味推薦（目前 '+favs.length+' 首）。下面先依夜店嗨歌＋三恰＋中文歌泰國 Remix、長混音、純音樂初步推薦。</p>';
+ if(tab==='rec'){html+='<p class="note" style="font-size:15px">🎯 推薦會學你的習慣：收藏什麼、聽多久、跳過哪首，都會影響排序（只存在這台手機）。<button id="clearLearn" style="background:#374151;color:#fff;font-size:14px;padding:8px 12px;margin-left:8px">清除學習紀錄</button></p>';
+  if(favs.length<3&&!Object.values(stats).some(st=>st&&(st.listenSec>0||st.skips>0)))html+='<p class="note" style="font-size:17px">先收藏 3 首喜歡的，或多聽幾首，我就照你的口味推薦（目前收藏 '+favs.length+' 首）。下面先依夜店嗨歌＋三恰＋中文歌泰國 Remix、長混音、純音樂初步推薦。</p>';}
  if(!ids.length)html+='<p style="font-size:20px;padding:20px 4px">'+(tab==='fav'?'還沒有收藏，聽到喜歡的按 🤍':'沒有符合的歌')+'</p>';
  if(tab==='fav'&&ids.length)html+='<button class="big" id="playAllFav">▶ 全部播放我的最愛</button>';
  html+=ids.map(id=>{const v=V[id];const fav=favs.includes(id);
@@ -186,15 +234,16 @@ function render(){
  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>startQueue(ids,ids.indexOf(b.dataset.play)));
  document.querySelectorAll('[data-fav]').forEach(b=>b.onclick=()=>toggleFav(b.dataset.fav));
  document.querySelectorAll('[data-dislike]').forEach(b=>b.onclick=()=>{dislikes.push(b.dataset.dislike);store.set('dj_dislikes',dislikes);render();toast('已隱藏，之後少推這種',()=>{dislikes=dislikes.filter(x=>x!==b.dataset.dislike);store.set('dj_dislikes',dislikes);render()})});
+ const cl=$('clearLearn');if(cl)cl.onclick=()=>{if(confirm('確定清除學習紀錄？\n聽歌紀錄和收藏時間會清掉，我的最愛不會被清。')){stats={};favTimes={};localStorage.removeItem('dj_stats');localStorage.removeItem('dj_fav_times');render();toast('學習紀錄已清除')}};
  const pa=$('playAllFav');if(pa)pa.onclick=()=>startQueue(ids,0);
  updateNow();
 }
 function toast(text,undo){const t=$('toast');t.innerHTML=esc(text)+(undo?' <button id="undoBtn">復原</button>':'');t.style.display='block';
  if(undo)$('undoBtn').onclick=()=>{undo();t.style.display='none'};setTimeout(()=>t.style.display='none',5000);}
-function toggleFav(id){if(favs.includes(id)){favs=favs.filter(x=>x!==id);toast('已移除收藏')}else{favs.push(id);toast('已加入我的最愛 ❤️')}store.set('dj_favs',favs);render()}
+function toggleFav(id){if(favs.includes(id)){favs=favs.filter(x=>x!==id);delete favTimes[id];toast('已移除收藏')}else{favs.push(id);favTimes[id]=Date.now();toast('已加入我的最愛 ❤️')}store.set('dj_favs',favs);store.set('dj_fav_times',favTimes);render()}
 function buildOrder(){order=queue.map((_,i)=>i);if(shuffleOn){for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}const cur=order.indexOf(qpos);if(cur>0){[order[0],order[cur]]=[order[cur],order[0]]}opos=0}else opos=qpos}
 function startQueue(ids,pos){if(!ids.length)return;queue=ids.slice();qpos=pos;buildOrder();playCurrent()}
-function playCurrent(){if(qpos<0||qpos>=queue.length)return;currentId=queue[qpos];$('msg').style.display='none';updateNow();render();
+function playCurrent(){if(qpos<0||qpos>=queue.length)return;endSession(false);currentId=queue[qpos];ensureSession(currentId);$('msg').style.display='none';updateNow();render();
  if(playerReady&&player){player.loadVideoById(currentId)}}
 function updateNow(){const id=currentId;
  $('queueInfo').textContent='佇列 '+(queue.length?(qpos+1):0)+'/'+queue.length;
@@ -204,18 +253,22 @@ function updateNow(){const id=currentId;
  $('shuffle').className=shuffleOn?'on':'';$('repeat').textContent='🔁 '+['不循環','全部循環','單曲循環'][repeatMode];$('repeat').className=repeatMode?'on':'';}
 function step(dir,auto){
  if(!queue.length)return;
- if(auto&&repeatMode===2){player.seekTo(0);player.playVideo();return}
+ if(auto&&repeatMode===2){ensureSession(currentId);player.seekTo(0);player.playVideo();return}
  let n=opos+dir;
  if(n>=order.length){if(repeatMode===1||!auto){n=0}else{playing=false;updateNow();return}}
  if(n<0)n=order.length-1;
  opos=n;qpos=order[opos];playCurrent();}
-function onState(e){playing=(e.data===YT.PlayerState.PLAYING);if(playing)failCount=0;
- if(e.data===YT.PlayerState.ENDED)step(1,true);updateNow()}
+function onState(e){playing=(e.data===YT.PlayerState.PLAYING);
+ if(playing){failCount=0;ensureSession(currentId);lastTickT=null;
+  if(sessionId&&!sessionCounted){sessionCounted=true;const st=stat(sessionId);st.plays++;st.lastPlayed=Date.now();saveStats()}}
+ if(e.data===YT.PlayerState.PAUSED){flushTick();lastTickT=null}
+ if(e.data===YT.PlayerState.ENDED){if(sessionId){flushTick();stat(sessionId).completes++;saveStats()}endSession(true);step(1,true)}
+ updateNow()}
 function onError(e){const code=e.data;
  if(code===153){playing=false;const m=$('msg');m.style.display='block';
   m.innerHTML='⚠️ 播放器設定錯誤（153），先停下來，不一直跳歌。<br><a href="https://www.youtube.com/watch?v='+currentId+'" target="_blank" rel="noopener">用 YouTube 開啟這一首</a>，或按下一首換一首。';updateNow();return}
  failCount++;if(failCount>=3){playing=false;const m=$('msg');m.style.display='block';m.innerHTML='⚠️ 連續 3 首播不出來，先停下。檢查網路後按播放，或<a href="https://www.youtube.com/watch?v='+currentId+'" target="_blank" rel="noopener">用 YouTube 開啟</a>。';updateNow();return}
- toast('這一首播不出來，自動跳下一首');step(1,true);}
+ toast('這一首播不出來，自動跳下一首');suppressSkip=true;step(1,true);}
 function initPlayer(){
  const first=LISTS.recent[0];currentId=first;
  const ifr=document.createElement('iframe');
