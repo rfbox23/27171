@@ -1096,6 +1096,7 @@ function toggleFav(song) {
   saveJSON("ktv_favs", favs);
   renderSongs();
   renderQueue();
+  updateFavButtons();
 }
 function myFavSongs() {
   var byKey = {};
@@ -1302,6 +1303,7 @@ function addToQueue(song, cut) {
 }
 function renderQueue() {
   $("queueCount").textContent = queue.length;
+  if (typeof updateFavButtons === "function") updateFavButtons();
   var box = $("queueList");
   if (!queue.length) {
     box.innerHTML = '<div class="empty">還沒點歌，點上面歌名就可以唱。</div>';
